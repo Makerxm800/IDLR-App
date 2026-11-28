@@ -101,7 +101,62 @@
             --redglow: rgba(244, 114, 182, .18);
             --redsoft: rgba(244, 114, 182, .08);
         }
-        /* light-theme surface fixes: translucent white becomes invisible on white */
+        body[data-theme="premium"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #3b0f4d 0%, #1a0b1e 35%, #2d1b3e 65%, #160b25 100%);
+            --bg2: #21102e;
+            --red: #ffd700;
+            --red2: #f5b300;
+            --redglow: rgba(255, 215, 0, .2);
+            --redsoft: rgba(255, 215, 0, .08);
+            --fg: #f3e8ff;
+            --fg2: #d8bfff;
+            --fg3: #b58ae8;
+        }
+        body[data-theme="neon"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #0a0a1a 0%, #1a0b2e 35%, #0d1b2e 65%, #0a0a1a 100%);
+            --bg2: #14102a;
+            --red: #00f2ff;
+            --red2: #00bfff;
+            --redglow: rgba(0, 242, 255, .22);
+            --redsoft: rgba(0, 242, 255, .09);
+            --fg: #e0e7ff;
+            --fg2: #b4c5ff;
+            --fg3: #7f8cff;
+        }
+        body[data-theme="matrix"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #020402 0%, #0a160a 35%, #0a1f0a 65%, #050b05 100%);
+            --bg2: #0c1a0c;
+            --red: #00ff41;
+            --red2: #00cc33;
+            --redglow: rgba(0, 255, 65, .22);
+            --redsoft: rgba(0, 255, 65, .09);
+            --fg: #ccffcc;
+            --fg2: #99cc99;
+            --fg3: #66aa66;
+        }
+        body[data-theme="nord"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #2e3440 0%, #3b4252 35%, #434c5e 65%, #2e3440 100%);
+            --bg2: #3b4252;
+            --red: #88c0d0;
+            --red2: #81a1c1;
+            --redglow: rgba(136, 192, 208, .22);
+            --redsoft: rgba(136, 192, 208, .09);
+            --fg: #eceff4;
+            --fg2: #d8dee9;
+            --fg3: #a5b8c6;
+        }
+        body[data-theme="dracula"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #282a36 0%, #34354a 35%, #44475a 65%, #282a36 100%);
+            --bg2: #34354a;
+            --red: #bd93f9;
+            --red2: #ff79c6;
+            --redglow: rgba(189, 147, 249, .22);
+            --redsoft: rgba(189, 147, 249, .09);
+            --fg: #f8f8f2;
+            --fg2: #e6e6e6;
+            --fg3: #c8c8d0;
+        }
+/* light-theme surface fixes: translucent white becomes invisible on white */
         body[data-theme="light"] .auth-card {
             background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(244,247,253,.9));
         }
@@ -4560,7 +4615,12 @@
         body[data-theme="ocean"] .card,
         body[data-theme="sunset"] .card,
         body[data-theme="forest"] .card,
-        body[data-theme="rosegold"] .card {
+        body[data-theme="rosegold"] .card,
+        body[data-theme="premium"] .card,
+        body[data-theme="neon"] .card,
+        body[data-theme="matrix"] .card,
+        body[data-theme="nord"] .card,
+        body[data-theme="dracula"] .card {
             border-color: var(--bdr2);
         }
         @media (max-width: 560px) {
@@ -4937,7 +4997,7 @@
         <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4"/><path d="M3 8.4h18M6.4 6.2h.01M9 6.2h.01"/></symbol>
         <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 20.4a8.4 8.4 0 1 0-8.4-8.4M3.6 12h2.2M12 3.6v2.2M18.4 12H21M12 12l3.6-3.6"/></symbol>
     </defs></svg>
-    <script>document.body.classList.add(window.__TAURI__?.core?.invoke ? 'desktop-shell' : 'web-shell');try{var _t=localStorage.getItem('idlr_theme')||'midnight';document.body.setAttribute('data-theme',_t);var _s=localStorage.getItem('idlr_settings');if(_s){var _p=JSON.parse(_s);if(_p.liquidGlass===false)document.body.classList.remove('liquid-glass');else document.body.classList.add('liquid-glass');if(_p.reduceMotion)document.body.classList.add('reduce-motion');if(!_p.animHero)document.body.classList.add('no-anim');if(!_p.consoleLog)document.body.classList.add('hide-console');}else{document.body.classList.add('liquid-glass');}}catch(e){}</script>
+    <script>document.body.classList.add(window.__TAURI__?.core?.invoke ? 'desktop-shell' : 'web-shell');try{var _t=localStorage.getItem('idlr_theme')||'idk';document.body.setAttribute('data-theme',_t);var _s=localStorage.getItem('idlr_settings');if(_s){var _p=JSON.parse(_s);if(_p.liquidGlass===false)document.body.classList.remove('liquid-glass');else document.body.classList.add('liquid-glass');if(_p.reduceMotion)document.body.classList.add('reduce-motion');if(!_p.animHero)document.body.classList.add('no-anim');if(!_p.consoleLog)document.body.classList.add('hide-console');}else{document.body.classList.add('liquid-glass');}}catch(e){}</script>
     <!-- Loading overlay (premium) -->
     <div id="loading-overlay">
         <div class="loader-logo">IDLR</div>
@@ -5545,9 +5605,9 @@
 
                 <div class="settings-section-label">Theme</div>
                 <div class="theme-grid" id="theme-grid">
-                    <div class="theme-option" data-theme="midnight" onclick="setTheme('midnight')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('midnight')}" tabindex="0" role="radio" aria-checked="true">
+                    <div class="theme-option" data-theme="idk" onclick="setTheme('idk')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('idk')}" tabindex="0" role="radio" aria-checked="true">
                         <span class="theme-swatch" style="background:linear-gradient(135deg,#050505,#ff2828)"></span>
-                        <span class="theme-name">Midnight</span><span class="theme-check">✓</span>
+                        <span class="theme-name">idk</span><span class="theme-check">✓</span>
                     </div>
                     <div class="theme-option" data-theme="light" onclick="setTheme('light')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('light')}" tabindex="0" role="radio" aria-checked="false">
                         <span class="theme-swatch" style="background:linear-gradient(135deg,#ffffff,#c9d4e8)"></span>
@@ -5568,6 +5628,26 @@
                     <div class="theme-option" data-theme="rosegold" onclick="setTheme('rosegold')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('rosegold')}" tabindex="0" role="radio" aria-checked="false">
                         <span class="theme-swatch" style="background:linear-gradient(135deg,#3a1520,#f472b6)"></span>
                         <span class="theme-name">Rosegold</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="premium" onclick="setTheme('premium')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('premium')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#4b1d3f,#ffd700,#7c3aed)"></span>
+                        <span class="theme-name">Premium</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="neon" onclick="setTheme('neon')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('neon')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#00f2ff,#7c3aed)"></span>
+                        <span class="theme-name">Neon</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="matrix" onclick="setTheme('matrix')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('matrix')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#00ff41,#050b05)"></span>
+                        <span class="theme-name">Matrix</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="nord" onclick="setTheme('nord')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('nord')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#88c0d0,#2e3440)"></span>
+                        <span class="theme-name">Nord</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="dracula" onclick="setTheme('dracula')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('dracula')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#bd93f9,#ff79c6)"></span>
+                        <span class="theme-name">Dracula</span><span class="theme-check">✓</span>
                     </div>
                 </div>
 
@@ -8903,10 +8983,16 @@
             const keys = Object.keys(SETTINGS_DEFAULTS);
             keys.forEach(k => { _settingsState[k] = SETTINGS_DEFAULTS[k]; });
             try { localStorage.setItem('idlr_settings', JSON.stringify(_settingsState)); } catch (e) {}
+            /* A theme pick is a setting too — reset brings back the default theme
+               (idk) so a customized Premium or other theme doesn't survive a reset
+               the user expects to start clean. */
+            document.body.setAttribute('data-theme', 'idk');
+            try { localStorage.setItem('idlr_theme', 'idk'); } catch (e) {}
+            updateActiveTheme();
             renderSettingRows();
             applySettingsEffects();
             toast('Settings restored to defaults', 'ok', {
-                detail: 'Your download folder and account are untouched.',
+                detail: 'Your download folder, account and theme are back to default.',
             });
         }
 
@@ -8949,9 +9035,9 @@
         }
 
         /* ══ THEMES (Nebula-style: body[data-theme], persisted) ══ */
-        const IDLR_THEMES = ['midnight', 'light', 'ocean', 'sunset', 'forest', 'rosegold'];
+        const IDLR_THEMES = ['idk', 'light', 'ocean', 'sunset', 'forest', 'rosegold', 'premium', 'neon', 'matrix', 'nord', 'dracula'];
         function setTheme(name) {
-            if (!IDLR_THEMES.includes(name)) name = 'midnight';
+            if (!IDLR_THEMES.includes(name)) name = 'idk';
             document.body.setAttribute('data-theme', name);
             try { localStorage.setItem('idlr_theme', name); } catch (e) {}
             updateActiveTheme();
@@ -8959,7 +9045,7 @@
             if (typeof toast === 'function') toast(`Theme: ${nice}`, 'ok');
         }
         function updateActiveTheme() {
-            const cur = document.body.getAttribute('data-theme') || 'midnight';
+            const cur = document.body.getAttribute('data-theme') || 'idk';
             document.querySelectorAll('.theme-option').forEach(el => {
                 const on = el.dataset.theme === cur;
                 el.classList.toggle('active-theme', on);
@@ -8967,9 +9053,9 @@
             });
         }
         function loadTheme() {
-            let t = 'midnight';
-            try { t = localStorage.getItem('idlr_theme') || 'midnight'; } catch (e) {}
-            if (!IDLR_THEMES.includes(t)) t = 'midnight';
+            let t = 'idk';
+            try { t = localStorage.getItem('idlr_theme') || 'idk'; } catch (e) {}
+            if (!IDLR_THEMES.includes(t)) t = 'idk';
             document.body.setAttribute('data-theme', t);
             updateActiveTheme();
         }

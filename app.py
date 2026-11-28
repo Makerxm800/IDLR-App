@@ -1456,6 +1456,13 @@ def _spotify_run(job, url, savepath, user, fmt, quality="320k", job_id="?", want
         log("SPOTIFY", f"[{job_id}] spotdl timed out — trying YouTube-match fallback")
         return _spotify_yt_fallback(job, url, savepath, user, fmt, quality, job_id, want_thumb,
                                     "spotdl timed out after 15 minutes")
+    except Exception as exc:
+        # A spotdl that imports but cannot run (broken pydantic, missing ffmpeg,
+        # a bad --help, ...) must never dump a raw traceback at the user. Fall
+        # back to the YouTube match — clean, quiet, and it still downloads.
+        log("SPOTIFY", f"[{job_id}] spotdl engine error — YouTube-match fallback ({type(exc).__name__})")
+        return _spotify_yt_fallback(job, url, savepath, user, fmt, quality, job_id, want_thumb,
+                                    "Spotify engine unavailable on this PC — matched on YouTube instead.")
 
 def _spotify_yt_fallback(job, url, savepath, user, fmt, quality, job_id, want_thumb, why):
     """Fallback: resolve the song title (public oEmbed) and download the top
