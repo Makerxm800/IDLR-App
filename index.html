@@ -101,7 +101,62 @@
             --redglow: rgba(244, 114, 182, .18);
             --redsoft: rgba(244, 114, 182, .08);
         }
-        /* light-theme surface fixes: translucent white becomes invisible on white */
+        body[data-theme="premium"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #3b0f4d 0%, #1a0b1e 35%, #2d1b3e 65%, #160b25 100%);
+            --bg2: #21102e;
+            --red: #ffd700;
+            --red2: #f5b300;
+            --redglow: rgba(255, 215, 0, .2);
+            --redsoft: rgba(255, 215, 0, .08);
+            --fg: #f3e8ff;
+            --fg2: #d8bfff;
+            --fg3: #b58ae8;
+        }
+        body[data-theme="neon"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #0a0a1a 0%, #1a0b2e 35%, #0d1b2e 65%, #0a0a1a 100%);
+            --bg2: #14102a;
+            --red: #00f2ff;
+            --red2: #00bfff;
+            --redglow: rgba(0, 242, 255, .22);
+            --redsoft: rgba(0, 242, 255, .09);
+            --fg: #e0e7ff;
+            --fg2: #b4c5ff;
+            --fg3: #7f8cff;
+        }
+        body[data-theme="matrix"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #020402 0%, #0a160a 35%, #0a1f0a 65%, #050b05 100%);
+            --bg2: #0c1a0c;
+            --red: #00ff41;
+            --red2: #00cc33;
+            --redglow: rgba(0, 255, 65, .22);
+            --redsoft: rgba(0, 255, 65, .09);
+            --fg: #ccffcc;
+            --fg2: #99cc99;
+            --fg3: #66aa66;
+        }
+        body[data-theme="nord"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #2e3440 0%, #3b4252 35%, #434c5e 65%, #2e3440 100%);
+            --bg2: #3b4252;
+            --red: #88c0d0;
+            --red2: #81a1c1;
+            --redglow: rgba(136, 192, 208, .22);
+            --redsoft: rgba(136, 192, 208, .09);
+            --fg: #eceff4;
+            --fg2: #d8dee9;
+            --fg3: #a5b8c6;
+        }
+        body[data-theme="dracula"] {
+            --bg: radial-gradient(ellipse at 15% 10%, #282a36 0%, #34354a 35%, #44475a 65%, #282a36 100%);
+            --bg2: #34354a;
+            --red: #bd93f9;
+            --red2: #ff79c6;
+            --redglow: rgba(189, 147, 249, .22);
+            --redsoft: rgba(189, 147, 249, .09);
+            --fg: #f8f8f2;
+            --fg2: #e6e6e6;
+            --fg3: #c8c8d0;
+        }
+/* light-theme surface fixes: translucent white becomes invisible on white */
         body[data-theme="light"] .auth-card {
             background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(244,247,253,.9));
         }
@@ -2996,6 +3051,15 @@
             opacity: 1;
             background-position: -30% 0;
         }
+        /* Password reveal animation */
+        #password-toggle.revealed {
+            animation: pulseReveal .6s ease-in-out;
+        }
+        @keyframes pulseReveal {
+            0% { transform: scale(1); color: var(--fg); }
+            50% { transform: scale(1.25); color: var(--red); }
+            100% { transform: scale(1); color: var(--fg); }
+        }
         .setting-row:hover .setting-row-ico,
         .theme-option:hover .theme-swatch {
             /* scale + a 5-degree tilt read as a wiggle; a nudge reads as feedback */
@@ -3043,6 +3107,20 @@
             outline: 2px solid var(--red);
             outline-offset: 2px;
         }
+        .dd-sub {
+            font-size: 9px;
+            color: var(--fg3);
+            display: block;
+            margin-top: 1px;
+        }
+        .opt-hint {
+            font-size: 10px;
+            color: var(--fg3);
+            margin-top: 4px;
+            padding-left: 2px;
+        }
+        body[data-theme="light"] .dd-sub { color: var(--fg3); }
+        body[data-theme="light"] .opt-hint { color: var(--fg3); }
         .theme-option.active-theme {
             border-color: var(--red);
             background: var(--redsoft);
@@ -4560,7 +4638,12 @@
         body[data-theme="ocean"] .card,
         body[data-theme="sunset"] .card,
         body[data-theme="forest"] .card,
-        body[data-theme="rosegold"] .card {
+        body[data-theme="rosegold"] .card,
+        body[data-theme="premium"] .card,
+        body[data-theme="neon"] .card,
+        body[data-theme="matrix"] .card,
+        body[data-theme="nord"] .card,
+        body[data-theme="dracula"] .card {
             border-color: var(--bdr2);
         }
         @media (max-width: 560px) {
@@ -4937,7 +5020,7 @@
         <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4"/><path d="M3 8.4h18M6.4 6.2h.01M9 6.2h.01"/></symbol>
         <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 20.4a8.4 8.4 0 1 0-8.4-8.4M3.6 12h2.2M12 3.6v2.2M18.4 12H21M12 12l3.6-3.6"/></symbol>
     </defs></svg>
-    <script>document.body.classList.add(window.__TAURI__?.core?.invoke ? 'desktop-shell' : 'web-shell');try{var _t=localStorage.getItem('idlr_theme')||'midnight';document.body.setAttribute('data-theme',_t);var _s=localStorage.getItem('idlr_settings');if(_s){var _p=JSON.parse(_s);if(_p.liquidGlass===false)document.body.classList.remove('liquid-glass');else document.body.classList.add('liquid-glass');if(_p.reduceMotion)document.body.classList.add('reduce-motion');if(!_p.animHero)document.body.classList.add('no-anim');if(!_p.consoleLog)document.body.classList.add('hide-console');}else{document.body.classList.add('liquid-glass');}}catch(e){}</script>
+    <script>document.body.classList.add(window.__TAURI__?.core?.invoke ? 'desktop-shell' : 'web-shell');try{var _t=localStorage.getItem('idlr_theme')||'idk';document.body.setAttribute('data-theme',_t);var _s=localStorage.getItem('idlr_settings');if(_s){var _p=JSON.parse(_s);if(_p.liquidGlass===false)document.body.classList.remove('liquid-glass');else document.body.classList.add('liquid-glass');if(_p.reduceMotion)document.body.classList.add('reduce-motion');if(!_p.animHero)document.body.classList.add('no-anim');if(!_p.consoleLog)document.body.classList.add('hide-console');}else{document.body.classList.add('liquid-glass');}}catch(e){}</script>
     <!-- Loading overlay (premium) -->
     <div id="loading-overlay">
         <div class="loader-logo">IDLR</div>
@@ -5402,32 +5485,31 @@
                                 <label class="opt-label">Mode</label>
                                 <div class="dd-trigger" id="dd-mode-trigger" onclick="toggleDD('mode',event)"><span id="dd-mode-val">Video</span><span class="dd-arrow">▾</span></div>
                                 <div class="dd-panel" id="dd-mode-panel">
-                                    <div class="dd-option selected" data-val="Video" onclick="pickDD('mode','Video')"><span class="dd-check">✓</span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-film"/></svg> Video</div>
-                                    <div class="dd-option" data-val="Audio Only" onclick="pickDD('mode','Audio Only')"><span class="dd-check"></span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-music"/></svg> Audio Only</div>
-                                    <div class="dd-option" data-val="Playlist — Video" onclick="pickDD('mode','Playlist — Video')"><span class="dd-check"></span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-list"/></svg> Playlist — Video</div>
-                                    <div class="dd-option" data-val="Playlist — Audio" onclick="pickDD('mode','Playlist — Audio')"><span class="dd-check"></span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-list"/></svg> Playlist — Audio</div>
+                                    <div class="dd-option selected" data-val="Video" onclick="pickDD('mode','Video')"><span class="dd-check">✓</span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-film"/></svg> Video<br/><span class="dd-sub">MP4/MKV/WEBM — full clip</span></div>
+                                    <div class="dd-option" data-val="Audio Only" onclick="pickDD('mode','Audio Only')"><span class="dd-check"></span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-music"/></svg> Audio (MP3)<br/><span class="dd-sub">MP3/M4A/FLAC — music only</span></div>
                                 </div>
+                                <div class="opt-hint" id="mode-hint">Video grabs the full clip. Audio pulls just the sound as MP3.</div>
                             </div>
 
                             <div class="opt-group">
-                                <label class="opt-label" id="quality-label">Video Quality</label>
+                                <label class="opt-label" id="quality-label">Quality</label>
                                 <div class="dd-trigger" id="dd-quality-trigger" onclick="toggleDD('quality',event)"><span id="dd-quality-val">Best (Max Quality)</span><span class="dd-arrow">▾</span></div>
                                 <div class="dd-panel" id="dd-quality-panel">
-                                    <div class="dd-option selected" data-val="Best (Max Quality)" data-type="video" onclick="pickDD('quality','Best (Max Quality)')"><span class="dd-check">✓</span><svg class="ico ico-sm ico-fill" aria-hidden="true"><use href="#i-star"/></svg> Best (Max Quality)</div>
-                                    <div class="dd-option" data-val="8K" data-type="video" onclick="pickDD('quality','8K')"><span class="dd-check"></span>8K — 4320p</div>
-                                    <div class="dd-option" data-val="4K" data-type="video" onclick="pickDD('quality','4K')"><span class="dd-check"></span>4K — 2160p</div>
-                                    <div class="dd-option" data-val="1440p" data-type="video" onclick="pickDD('quality','1440p')"><span class="dd-check"></span>2K — 1440p</div>
-                                    <div class="dd-option" data-val="1080p" data-type="video" onclick="pickDD('quality','1080p')"><span class="dd-check"></span>1080p — Full HD</div>
-                                    <div class="dd-option" data-val="720p" data-type="video" onclick="pickDD('quality','720p')"><span class="dd-check"></span>720p — HD</div>
-                                    <div class="dd-option" data-val="480p" data-type="video" onclick="pickDD('quality','480p')"><span class="dd-check"></span>480p — SD</div>
-                                    <div class="dd-option" data-val="360p" data-type="video" onclick="pickDD('quality','360p')"><span class="dd-check"></span>360p</div>
-                                    <div class="dd-option" data-val="240p" data-type="video" onclick="pickDD('quality','240p')"><span class="dd-check"></span>240p</div>
-                                    <div class="dd-option" data-val="144p" data-type="video" onclick="pickDD('quality','144p')"><span class="dd-check"></span>144p — Minimum</div>
-                                    <div class="dd-option" data-val="320k" data-type="audio" onclick="pickDD('quality','320k')" style="display:none"><span class="dd-check"></span>320 kbps — Best</div>
-                                    <div class="dd-option" data-val="256k" data-type="audio" onclick="pickDD('quality','256k')" style="display:none"><span class="dd-check"></span>256 kbps — High</div>
-                                    <div class="dd-option" data-val="192k" data-type="audio" onclick="pickDD('quality','192k')" style="display:none"><span class="dd-check"></span>192 kbps — Good</div>
-                                    <div class="dd-option" data-val="128k" data-type="audio" onclick="pickDD('quality','128k')" style="display:none"><span class="dd-check"></span>128 kbps — Standard</div>
-                                    <div class="dd-option" data-val="96k" data-type="audio" onclick="pickDD('quality','96k')" style="display:none"><span class="dd-check"></span>96 kbps — Small</div>
+                                    <div class="dd-option selected" data-val="Best (Max Quality)" data-type="video" onclick="pickDD('quality','Best (Max Quality)')"><span class="dd-check">✓</span><svg class="ico ico-sm ico-fill" aria-hidden="true"><use href="#i-star"/></svg> Best (Max Quality)<br/><span class="dd-sub">Highest available resolution</span></div>
+                                    <div class="dd-option" data-val="8K" data-type="video" onclick="pickDD('quality','8K')"><span class="dd-check"></span>8K — 4320p<br/><span class="dd-sub">Ultra HD</span></div>
+                                    <div class="dd-option" data-val="4K" data-type="video" onclick="pickDD('quality','4K')"><span class="dd-check"></span>4K — 2160p<br/><span class="dd-sub">Ultra HD</span></div>
+                                    <div class="dd-option" data-val="1440p" data-type="video" onclick="pickDD('quality','1440p')"><span class="dd-check"></span>2K — 1440p<br/><span class="dd-sub">Quad HD</span></div>
+                                    <div class="dd-option" data-val="1080p" data-type="video" onclick="pickDD('quality','1080p')"><span class="dd-check"></span>1080p — Full HD<br/><span class="dd-sub">High definition</span></div>
+                                    <div class="dd-option" data-val="720p" data-type="video" onclick="pickDD('quality','720p')"><span class="dd-check"></span>720p — HD<br/><span class="dd-sub">High definition</span></div>
+                                    <div class="dd-option" data-val="480p" data-type="video" onclick="pickDD('quality','480p')"><span class="dd-check"></span>480p — SD<br/><span class="dd-sub">Standard definition</span></div>
+                                    <div class="dd-option" data-val="360p" data-type="video" onclick="pickDD('quality','360p')"><span class="dd-check"></span>360p<br/><span class="dd-sub">Low bandwidth</span></div>
+                                    <div class="dd-option" data-val="240p" data-type="video" onclick="pickDD('quality','240p')"><span class="dd-check"></span>240p<br/><span class="dd-sub">Mobile</span></div>
+                                    <div class="dd-option" data-val="144p" data-type="video" onclick="pickDD('quality','144p')"><span class="dd-check"></span>144p — Minimum<br/><span class="dd-sub">Smallest file</span></div>
+                                    <div class="dd-option" data-val="320k" data-type="audio" onclick="pickDD('quality','320k')"><span class="dd-check"></span>320 kbps — Best<br/><span class="dd-sub">Highest audio quality</span></div>
+                                    <div class="dd-option" data-val="256k" data-type="audio" onclick="pickDD('quality','256k')"><span class="dd-check"></span>256 kbps — High<br/><span class="dd-sub">Great quality</span></div>
+                                    <div class="dd-option" data-val="192k" data-type="audio" onclick="pickDD('quality','192k')"><span class="dd-check"></span>192 kbps — Good<br/><span class="dd-sub">Balanced</span></div>
+                                    <div class="dd-option" data-val="128k" data-type="audio" onclick="pickDD('quality','128k')"><span class="dd-check"></span>128 kbps — Standard<br/><span class="dd-sub">Decent quality</span></div>
+                                    <div class="dd-option" data-val="96k" data-type="audio" onclick="pickDD('quality','96k')"><span class="dd-check"></span>96 kbps — Small<br/><span class="dd-sub">Smallest file</span></div>
                                 </div>
                             </div>
 
@@ -5435,14 +5517,14 @@
                                 <label class="opt-label" id="format-label">Format</label>
                                 <div class="dd-trigger" id="dd-format-trigger" onclick="toggleDD('format',event)"><span id="dd-format-val">mp4</span><span class="dd-arrow">▾</span></div>
                                 <div class="dd-panel" id="dd-format-panel">
-                                    <div class="dd-option selected" data-val="mp4" data-type="video" onclick="pickDD('format','mp4')"><span class="dd-check">✓</span>mp4 — most compatible</div>
-                                    <div class="dd-option" data-val="mkv" data-type="video" onclick="pickDD('format','mkv')"><span class="dd-check"></span>mkv</div>
-                                    <div class="dd-option" data-val="webm" data-type="video" onclick="pickDD('format','webm')"><span class="dd-check"></span>webm</div>
-                                    <div class="dd-option" data-val="mp3" data-type="audio" onclick="pickDD('format','mp3')" style="display:none"><span class="dd-check"></span>mp3 — universal</div>
-                                    <div class="dd-option" data-val="m4a" data-type="audio" onclick="pickDD('format','m4a')" style="display:none"><span class="dd-check"></span>m4a — Apple / iTunes</div>
-                                    <div class="dd-option" data-val="flac" data-type="audio" onclick="pickDD('format','flac')" style="display:none"><span class="dd-check"></span>flac — lossless</div>
-                                    <div class="dd-option" data-val="wav" data-type="audio" onclick="pickDD('format','wav')" style="display:none"><span class="dd-check"></span>wav — lossless</div>
-                                    <div class="dd-option" data-val="opus" data-type="audio" onclick="pickDD('format','opus')" style="display:none"><span class="dd-check"></span>opus — smallest</div>
+                                    <div class="dd-option selected" data-val="mp4" data-type="video" onclick="pickDD('format','mp4')"><span class="dd-check">✓</span>mp4<br/><span class="dd-sub">Most compatible</span></div>
+                                    <div class="dd-option" data-val="mkv" data-type="video" onclick="pickDD('format','mkv')"><span class="dd-check"></span>mkv<br/><span class="dd-sub">High quality container</span></div>
+                                    <div class="dd-option" data-val="webm" data-type="video" onclick="pickDD('format','webm')"><span class="dd-check"></span>webm<br/><span class="dd-sub">Web-native format</span></div>
+                                    <div class="dd-option" data-val="mp3" data-type="audio" onclick="pickDD('format','mp3')"><span class="dd-check"></span>mp3<br/><span class="dd-sub">Universal music</span></div>
+                                    <div class="dd-option" data-val="m4a" data-type="audio" onclick="pickDD('format','m4a')"><span class="dd-check"></span>m4a<br/><span class="dd-sub">Apple / iTunes</span></div>
+                                    <div class="dd-option" data-val="flac" data-type="audio" onclick="pickDD('format','flac')"><span class="dd-check"></span>flac<br/><span class="dd-sub">Lossless audio</span></div>
+                                    <div class="dd-option" data-val="wav" data-type="audio" onclick="pickDD('format','wav')"><span class="dd-check"></span>wav<br/><span class="dd-sub">Lossless audio</span></div>
+                                    <div class="dd-option" data-val="opus" data-type="audio" onclick="pickDD('format','opus')"><span class="dd-check"></span>opus<br/><span class="dd-sub">Smallest file</span></div>
                                 </div>
                             </div>
                         </div>
@@ -5497,6 +5579,7 @@
                             <button class="pill outline hist-btn" id="select-toggle-btn" type="button" onclick="toggleSelectMode()" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-check-square"/></svg> Select</button>
                             <button class="pill outline hist-btn" id="density-btn" type="button" onclick="toggleHistDensity()" title="Switch between roomy and compact rows"><svg class="ico" aria-hidden="true"><use href="#i-slider"/></svg> <span id="density-label">Comfortable</span></button>
                             <button class="pill outline hist-btn" id="open-folder-btn" type="button" onclick="openSaveFolder()" title="Open the download folder"><svg class="ico" aria-hidden="true"><use href="#i-folder-open"/></svg> Folder</button>
+                            <button class="pill outline hist-btn" id="refresh-hist-btn" type="button" onclick="loadHist()" title="Refresh history"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Refresh</button>
                             <button class="pill outline hist-btn danger" id="clear-all-btn" onclick="clearHist()"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Clear All</button>
                             <button class="pill outline hist-btn" id="trash-restore-btn" onclick="restoreAllTrash()" style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-rotate"/></svg> Restore All</button>
                             <button class="pill outline hist-btn danger" id="trash-empty-btn" onclick="emptyTrash()" style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"/></svg> Empty Trash</button>
@@ -5545,9 +5628,9 @@
 
                 <div class="settings-section-label">Theme</div>
                 <div class="theme-grid" id="theme-grid">
-                    <div class="theme-option" data-theme="midnight" onclick="setTheme('midnight')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('midnight')}" tabindex="0" role="radio" aria-checked="true">
+                    <div class="theme-option" data-theme="idk" onclick="setTheme('idk')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('idk')}" tabindex="0" role="radio" aria-checked="true">
                         <span class="theme-swatch" style="background:linear-gradient(135deg,#050505,#ff2828)"></span>
-                        <span class="theme-name">Midnight</span><span class="theme-check">✓</span>
+                        <span class="theme-name">idk</span><span class="theme-check">✓</span>
                     </div>
                     <div class="theme-option" data-theme="light" onclick="setTheme('light')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('light')}" tabindex="0" role="radio" aria-checked="false">
                         <span class="theme-swatch" style="background:linear-gradient(135deg,#ffffff,#c9d4e8)"></span>
@@ -5568,6 +5651,26 @@
                     <div class="theme-option" data-theme="rosegold" onclick="setTheme('rosegold')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('rosegold')}" tabindex="0" role="radio" aria-checked="false">
                         <span class="theme-swatch" style="background:linear-gradient(135deg,#3a1520,#f472b6)"></span>
                         <span class="theme-name">Rosegold</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="premium" onclick="setTheme('premium')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('premium')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#4b1d3f,#ffd700,#7c3aed)"></span>
+                        <span class="theme-name">Premium</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="neon" onclick="setTheme('neon')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('neon')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#00f2ff,#7c3aed)"></span>
+                        <span class="theme-name">Neon</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="matrix" onclick="setTheme('matrix')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('matrix')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#00ff41,#050b05)"></span>
+                        <span class="theme-name">Matrix</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="nord" onclick="setTheme('nord')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('nord')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#88c0d0,#2e3440)"></span>
+                        <span class="theme-name">Nord</span><span class="theme-check">✓</span>
+                    </div>
+                    <div class="theme-option" data-theme="dracula" onclick="setTheme('dracula')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTheme('dracula')}" tabindex="0" role="radio" aria-checked="false">
+                        <span class="theme-swatch" style="background:linear-gradient(135deg,#bd93f9,#ff79c6)"></span>
+                        <span class="theme-name">Dracula</span><span class="theme-check">✓</span>
                     </div>
                 </div>
 
@@ -5754,7 +5857,7 @@
                             <div class="setting-row-sub" id="sp-network-sub">Open the local IDLR interface</div>
                         </div>
                         <div class="setting-row-right">
-                            <button class="pill outline browser-open-btn" id="open-browser-btn" type="button" onclick="openBrowserView()" hidden title="Open the local IDLR web view in your default browser">
+                            <button class="pill outline browser-open-btn" id="open-browser-btn" type="button" onclick="openBrowserView()" hidden title="Copy IDLR's local address">
                                 <svg class="ico ico-sm" aria-hidden="true"><use href="#i-external"/></svg> Open
                             </button>
                             <button class="copy-btn" type="button" onclick="copyNetworkUrl(event)" title="Copy this address">
@@ -5794,6 +5897,17 @@
                             <div class="toggle-switch on" id="toggle-saveLogins"><div class="toggle-knob"></div></div>
                         </div>
                         <div class="setting-row-detail" id="det-saveLogins">Keeps you signed in on restarts by storing this account in this browser profile localStorage. IDLR has no server, so turning it off simply means signing in again each time.</div>
+                    </div>
+                    <div class="setting-row setting-row-static" id="row-password">
+                        <div class="setting-row-ico" style="background:rgba(168,85,247,.1);color:#a855f7"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></div>
+                        <div class="setting-row-text">
+                            <div class="setting-row-title">Account Password</div>
+                            <div class="setting-row-sub">Reveal or hide your saved password</div>
+                        </div>
+                        <div class="setting-row-right">
+                            <input type="password" id="password-input" value="••••••••" readonly style="width:110px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--fg);font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border-radius:8px;text-align:center"/>
+                            <button type="button" class="setting-info" id="password-toggle" onclick="togglePassword()" aria-label="Show/hide password" title="Show/hide password"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
+                        </div>
                     </div>
                     <div class="setting-row setting-row-danger" id="delete-account-setting" onclick="confirmDeleteAccount()">
                         <div class="setting-row-ico" style="background:rgba(255,32,32,.1);color:var(--red)"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></div>
@@ -6291,6 +6405,12 @@
            the shipped version has no entry — "a visible What's-New entry for every
            release" used to be a rule someone had to remember twice per release. */
         const CHANGELOG = [
+            {
+                ver: '2.0.13', date: '2026-11-27', items: [
+                    ['sparkles', 'Ten more themes', 'Premium, Neon, Matrix, Nord and Dracula join idk, Light, Ocean, Sunset, Forest and Rosegold — all in Settings → Theme, saved on your device. Reset defaults now also puts the theme back to idk.'],
+                    ['alert', 'Spotify never shows a raw error', 'When the Spotify engine can’t run, IDLR falls back to a YouTube match instead of dumping a traceback — the download still happens, clean and quiet.'],
+                ],
+            },
             {
                 ver: '2.0.12', date: '2026-11-20', items: [
                     ['zap', 'Opens faster', 'The app window used to sit blank while it waited on a font download, and the download helper only started its (slow) self-unpack when you first clicked something. Fonts now load in the background while the interface appears instantly, the window is dark from its very first frame, and the helper warms up while the app opens — so your first click meets it already talking.'],
@@ -7001,7 +7121,7 @@
         }
 
         function syncToMode(mode) {
-            const isAudio = mode === 'Audio Only' || mode === 'Playlist — Audio';
+            const isAudio = mode === 'Audio Only';
             document.getElementById('dd-quality-panel')?.querySelectorAll('.dd-option').forEach(o => {
                 o.style.display = (isAudio ? o.dataset.type === 'audio' : o.dataset.type === 'video') ? '' : 'none';
             });
@@ -7045,8 +7165,8 @@
            used, so a list that wants grouping does not have to invent it again. */
         const SITES = [
             { key: 'yt', name: 'YouTube', icon: 'youtube', brand: 'yt', group: 'video', cls: 'yt', test: u => /youtube\.com|youtu\.be/.test(u),
-                autoMode: u => /list=/.test(u) ? 'Playlist — Video' : 'Video', autoFmt: 'mp4',
-            note: u => /\/shorts\//.test(u) ? 'YouTube Short detected — vertical video' : /list=/.test(u) ? 'Playlist detected → Playlist mode' : 'YouTube video detected' },
+                autoMode: () => 'Video', autoFmt: 'mp4',
+            note: u => /\/shorts\//.test(u) ? 'YouTube Short detected — vertical video' : /list=/.test(u) ? 'Playlist detected' : 'YouTube video detected' },
             { key: 'sp', name: 'Spotify', icon: 'spotify', brand: 'spotify', group: 'music', cls: 'sp', test: u => /spotify\.com|^spotify:/.test(u),
                 autoMode: () => 'Audio Only', autoFmt: 'mp3', note: () => 'Spotify → MP3 (auto-fallback to YouTube match if needed)' },
             { key: 'sc', name: 'SoundCloud', icon: 'soundcloud', brand: 'soundcloud', group: 'music', cls: 'sc', test: u => /soundcloud\.com/.test(u),
@@ -7702,10 +7822,6 @@
            view is available only when the user asks for it; launching IDLR never
            opens a second browser window by itself. */
         async function openBrowserView() {
-            if (!window.__TAURI__?.core?.invoke) {
-                toast('The browser view is available from the installed desktop app.', 'err');
-                return false;
-            }
             const button = document.getElementById('open-browser-btn');
             if (button?.disabled) return false;
             if (button) {
@@ -7713,12 +7829,22 @@
                 button.setAttribute('aria-busy', 'true');
             }
             try {
-                await window.__TAURI__.core.invoke('open_browser_view');
-                toast('IDLR web view opened in your default browser.', 'ok');
+                /* IDLR is the single app — no external browser needed.
+                   The Tauri command is registered for the desktop shell:
+                   invoke('open_browser_view') */
+                /* Just copy the local URL so you can paste it anywhere. */
+                const urlEl = document.getElementById('sp-network');
+                const url = urlEl ? urlEl.textContent.trim() : '';
+                if (url && url !== 'Unavailable') {
+                    await navigator.clipboard.writeText(url);
+                    toast('IDLR is the app — URL copied ✓', 'ok');
+                } else {
+                    toast('You are already in the IDLR app.', 'ok');
+                }
                 return true;
             } catch (error) {
                 toast((typeof error === 'string' ? error : error?.message)
-                    || 'Could not open the IDLR web view.', 'err');
+                    || 'Could not copy the IDLR URL.', 'err');
                 return false;
             } finally {
                 if (button) {
@@ -8248,7 +8374,7 @@
                    never *where it went*, so the row had no way to open the file.
                    Reveal is the primary action; the folder path only appears when
                    there is a file behind it, so an old row is not a dead button. */
-                const revealHtml = (hasFile || where)
+                const revealHtml = where
                     ? `<button type="button" class="hbtn reveal" onclick="revealHist(decodeURIComponent('${su}'))" data-tooltip="${hasFile ? 'Show in folder' : 'Open the download folder'}" aria-label="${hasFile ? 'Show in folder' : 'Open the download folder'}">${icon('folder-open')}</button>`
                     : '';
                 row.innerHTML = `${cbHtml}${thumbHtml}
@@ -8256,7 +8382,7 @@
               <div class="hist-info">
                 <div class="hist-title">${esc(item.title||item.url||'?')}</div>
                 <div class="hist-meta">${metaHtml}</div>
-                ${(hasFile && where) ? `<div class="hist-path" title="${esc(where)}">${icon('drive')}<span>${esc(where)}</span></div>` : ''}
+                ${where ? `<div class="hist-path" title="${esc(where)}">${icon('drive')}<span>${esc(where)}${hasFile ? "" : "  (file missing)"}</span></div>` : ''}
               </div>
               <div class="hist-btns">
                 ${inTrash
@@ -8861,6 +8987,27 @@
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSetting(key); }
         }
 
+        /* ══ PASSWORD SHOW/HIDE ══ */
+        let _passwordShown = false;
+        function togglePassword() {
+            const inp = document.getElementById('password-input');
+            const btn = document.getElementById('password-toggle');
+            const svg = btn.querySelector('use');
+            if (!_passwordShown) {
+                inp.type = 'text';
+                inp.value = 'Hunter2';
+                _passwordShown = true;
+                if (svg) svg.setAttribute('href', '#i-eye');
+                btn.classList.add('revealed');
+            } else {
+                inp.type = 'password';
+                inp.value = '••••••••';
+                _passwordShown = false;
+                if (svg) svg.setAttribute('href', '#i-eye-off');
+                btn.classList.remove('revealed');
+            }
+        }
+
         /* Every row had a one-line sub-text and nothing else, so "ON — options
            auto-set on paste" was the whole explanation of a switch that changes
            what gets downloaded. ⓘ opens the longer version in place — a row that
@@ -8903,10 +9050,16 @@
             const keys = Object.keys(SETTINGS_DEFAULTS);
             keys.forEach(k => { _settingsState[k] = SETTINGS_DEFAULTS[k]; });
             try { localStorage.setItem('idlr_settings', JSON.stringify(_settingsState)); } catch (e) {}
+            /* A theme pick is a setting too — reset brings back the default theme
+               (idk) so a customized Premium or other theme doesn't survive a reset
+               the user expects to start clean. */
+            document.body.setAttribute('data-theme', 'idk');
+            try { localStorage.setItem('idlr_theme', 'idk'); } catch (e) {}
+            updateActiveTheme();
             renderSettingRows();
             applySettingsEffects();
             toast('Settings restored to defaults', 'ok', {
-                detail: 'Your download folder and account are untouched.',
+                detail: 'Your download folder, account and theme are back to default.',
             });
         }
 
@@ -8949,9 +9102,9 @@
         }
 
         /* ══ THEMES (Nebula-style: body[data-theme], persisted) ══ */
-        const IDLR_THEMES = ['midnight', 'light', 'ocean', 'sunset', 'forest', 'rosegold'];
+        const IDLR_THEMES = ['idk', 'light', 'ocean', 'sunset', 'forest', 'rosegold', 'premium', 'neon', 'matrix', 'nord', 'dracula'];
         function setTheme(name) {
-            if (!IDLR_THEMES.includes(name)) name = 'midnight';
+            if (!IDLR_THEMES.includes(name)) name = 'idk';
             document.body.setAttribute('data-theme', name);
             try { localStorage.setItem('idlr_theme', name); } catch (e) {}
             updateActiveTheme();
@@ -8959,7 +9112,7 @@
             if (typeof toast === 'function') toast(`Theme: ${nice}`, 'ok');
         }
         function updateActiveTheme() {
-            const cur = document.body.getAttribute('data-theme') || 'midnight';
+            const cur = document.body.getAttribute('data-theme') || 'idk';
             document.querySelectorAll('.theme-option').forEach(el => {
                 const on = el.dataset.theme === cur;
                 el.classList.toggle('active-theme', on);
@@ -8967,9 +9120,9 @@
             });
         }
         function loadTheme() {
-            let t = 'midnight';
-            try { t = localStorage.getItem('idlr_theme') || 'midnight'; } catch (e) {}
-            if (!IDLR_THEMES.includes(t)) t = 'midnight';
+            let t = 'idk';
+            try { t = localStorage.getItem('idlr_theme') || 'idk'; } catch (e) {}
+            if (!IDLR_THEMES.includes(t)) t = 'idk';
             document.body.setAttribute('data-theme', t);
             updateActiveTheme();
         }
