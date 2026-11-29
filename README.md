@@ -7,7 +7,7 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![yt‑dlp](https://img.shields.io/badge/yt--dlp-latest-orange)
 
-> **Current version: v2.0.12** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
+> **Current version: v2.0.13** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
 
 ### 📥 [Download for Windows](https://github.com/Makerxm800/IDLR-App/releases/latest/download/IDLR-App-Setup.exe) · [All platforms (Linux · macOS)](https://github.com/Makerxm800/IDLR-App/releases/latest)
 
@@ -29,7 +29,7 @@
 - 🖼️ **Preview before you download** — title, cover, duration; save cover art alone with one click
 - 📂 **Show in folder** — every finished download opens right at the file
 - 📋 **History that manages itself** — search, star ★, rename, re-download, trash & restore
-- 🎨 **6 themes + Liquid Glass**, with a Calm Motion switch for accessibility
+- 🎨 **11 themes + Liquid Glass**, with a Calm Motion switch for accessibility
 - 👤 **Guest mode** — no account needed; data stays in `~/.idlr_app/` on your PC only
 - 🔔 **In-app alerts** when downloads finish or fail — no browser permission needed
 - 🚀 **Fast launch** — dark from the first frame, fonts never block the window, the media engine warms up while the app opens
@@ -58,7 +58,7 @@
 
 | Setting | What it does |
 |---------|--------------|
-| Theme | Midnight, Light, Ocean, Sunset, Forest, Rosegold — applied before first paint |
+| Theme | idk, Light, Ocean, Sunset, Forest, Rosegold, Premium, Neon, Matrix, Nord, Dracula — applied before first paint |
 | Auto-detect URL | Paste sets Mode/Format for the platform; OFF = badge only |
 | Download Thumbnail | Embeds cover art; OFF = faster, fewer FFmpeg errors |
 | Full Playlist | One link downloads the whole playlist |
@@ -121,6 +121,15 @@ python app.py --browser       # or just the browser UI + Flask API
 ---
 
 ## 📜 Changelog
+
+### v2.0.13 — cleaner themes, no more raw errors
+
+- **Ten more themes** — Premium, Neon, Matrix, Nord and Dracula join idk, Light, Ocean, Sunset, Forest and Rosegold; `Reset defaults` now also puts the theme back to idk.
+- **Spotify downloads never dump a traceback** — when the Spotify engine errors, IDLR falls back to a YouTube match instead of showing a raw failure screen.
+- **Instant first paint** — fonts load in the background (they used to blank the window on slow networks), and the window is dark from its first frame.
+- **The media engine warms up during launch** — its self-extraction used to be paid on your first click.
+- **The sidebar grew up** — slim ghost rows with a white hover wash, a gentle press, and icons that answer (the bell rings, the gear turns).
+- **Tab hover you can see**, and no more tooltip repeating the tab's own name.
 
 ### v2.0.12 — faster to open, calmer to look at
 
