@@ -7,7 +7,7 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![yt‑dlp](https://img.shields.io/badge/yt--dlp-latest-orange)
 
-> **Current version: v2.0.13** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
+> **Current version: v2.0.14** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
 
 ### 📥 [Download for Windows](https://github.com/Makerxm800/IDLR-App/releases/latest/download/IDLR-App-Setup.exe) · [All platforms (Linux · macOS)](https://github.com/Makerxm800/IDLR-App/releases/latest)
 
@@ -121,6 +121,12 @@ python app.py --browser       # or just the browser UI + Flask API
 ---
 
 ## 📜 Changelog
+
+### v2.0.14 — clean release, no disaster
+
+- **All v2.0.13 features ship clean** — 11 themes (idk, Light, Ocean, Sunset, Forest, Rosegold, Premium, Neon, Matrix, Nord, Dracula), simplified Video/Audio download modes, auto music detection, history folder paths, password show/hide, single-app browser URL.
+- **Spotify engine fix** — errors fall back to YouTube match instead of dumping a raw traceback.
+- **Reset defaults now also resets theme** to idk so "start clean" means clean.
 
 ### v2.0.13 — cleaner themes, no more raw errors
 
