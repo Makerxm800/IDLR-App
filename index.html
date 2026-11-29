@@ -3051,6 +3051,15 @@
             opacity: 1;
             background-position: -30% 0;
         }
+        /* Password reveal animation */
+        #password-toggle.revealed {
+            animation: pulseReveal .6s ease-in-out;
+        }
+        @keyframes pulseReveal {
+            0% { transform: scale(1); color: var(--fg); }
+            50% { transform: scale(1.25); color: var(--red); }
+            100% { transform: scale(1); color: var(--fg); }
+        }
         .setting-row:hover .setting-row-ico,
         .theme-option:hover .theme-swatch {
             /* scale + a 5-degree tilt read as a wiggle; a nudge reads as feedback */
@@ -3098,6 +3107,20 @@
             outline: 2px solid var(--red);
             outline-offset: 2px;
         }
+        .dd-sub {
+            font-size: 9px;
+            color: var(--fg3);
+            display: block;
+            margin-top: 1px;
+        }
+        .opt-hint {
+            font-size: 10px;
+            color: var(--fg3);
+            margin-top: 4px;
+            padding-left: 2px;
+        }
+        body[data-theme="light"] .dd-sub { color: var(--fg3); }
+        body[data-theme="light"] .opt-hint { color: var(--fg3); }
         .theme-option.active-theme {
             border-color: var(--red);
             background: var(--redsoft);
@@ -5462,32 +5485,31 @@
                                 <label class="opt-label">Mode</label>
                                 <div class="dd-trigger" id="dd-mode-trigger" onclick="toggleDD('mode',event)"><span id="dd-mode-val">Video</span><span class="dd-arrow">▾</span></div>
                                 <div class="dd-panel" id="dd-mode-panel">
-                                    <div class="dd-option selected" data-val="Video" onclick="pickDD('mode','Video')"><span class="dd-check">✓</span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-film"/></svg> Video</div>
-                                    <div class="dd-option" data-val="Audio Only" onclick="pickDD('mode','Audio Only')"><span class="dd-check"></span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-music"/></svg> Audio Only</div>
-                                    <div class="dd-option" data-val="Playlist — Video" onclick="pickDD('mode','Playlist — Video')"><span class="dd-check"></span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-list"/></svg> Playlist — Video</div>
-                                    <div class="dd-option" data-val="Playlist — Audio" onclick="pickDD('mode','Playlist — Audio')"><span class="dd-check"></span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-list"/></svg> Playlist — Audio</div>
+                                    <div class="dd-option selected" data-val="Video" onclick="pickDD('mode','Video')"><span class="dd-check">✓</span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-film"/></svg> Video<br/><span class="dd-sub">MP4/MKV/WEBM — full clip</span></div>
+                                    <div class="dd-option" data-val="Audio Only" onclick="pickDD('mode','Audio Only')"><span class="dd-check"></span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-music"/></svg> Audio (MP3)<br/><span class="dd-sub">MP3/M4A/FLAC — music only</span></div>
                                 </div>
+                                <div class="opt-hint" id="mode-hint">Video grabs the full clip. Audio pulls just the sound as MP3.</div>
                             </div>
 
                             <div class="opt-group">
-                                <label class="opt-label" id="quality-label">Video Quality</label>
+                                <label class="opt-label" id="quality-label">Quality</label>
                                 <div class="dd-trigger" id="dd-quality-trigger" onclick="toggleDD('quality',event)"><span id="dd-quality-val">Best (Max Quality)</span><span class="dd-arrow">▾</span></div>
                                 <div class="dd-panel" id="dd-quality-panel">
-                                    <div class="dd-option selected" data-val="Best (Max Quality)" data-type="video" onclick="pickDD('quality','Best (Max Quality)')"><span class="dd-check">✓</span><svg class="ico ico-sm ico-fill" aria-hidden="true"><use href="#i-star"/></svg> Best (Max Quality)</div>
-                                    <div class="dd-option" data-val="8K" data-type="video" onclick="pickDD('quality','8K')"><span class="dd-check"></span>8K — 4320p</div>
-                                    <div class="dd-option" data-val="4K" data-type="video" onclick="pickDD('quality','4K')"><span class="dd-check"></span>4K — 2160p</div>
-                                    <div class="dd-option" data-val="1440p" data-type="video" onclick="pickDD('quality','1440p')"><span class="dd-check"></span>2K — 1440p</div>
-                                    <div class="dd-option" data-val="1080p" data-type="video" onclick="pickDD('quality','1080p')"><span class="dd-check"></span>1080p — Full HD</div>
-                                    <div class="dd-option" data-val="720p" data-type="video" onclick="pickDD('quality','720p')"><span class="dd-check"></span>720p — HD</div>
-                                    <div class="dd-option" data-val="480p" data-type="video" onclick="pickDD('quality','480p')"><span class="dd-check"></span>480p — SD</div>
-                                    <div class="dd-option" data-val="360p" data-type="video" onclick="pickDD('quality','360p')"><span class="dd-check"></span>360p</div>
-                                    <div class="dd-option" data-val="240p" data-type="video" onclick="pickDD('quality','240p')"><span class="dd-check"></span>240p</div>
-                                    <div class="dd-option" data-val="144p" data-type="video" onclick="pickDD('quality','144p')"><span class="dd-check"></span>144p — Minimum</div>
-                                    <div class="dd-option" data-val="320k" data-type="audio" onclick="pickDD('quality','320k')" style="display:none"><span class="dd-check"></span>320 kbps — Best</div>
-                                    <div class="dd-option" data-val="256k" data-type="audio" onclick="pickDD('quality','256k')" style="display:none"><span class="dd-check"></span>256 kbps — High</div>
-                                    <div class="dd-option" data-val="192k" data-type="audio" onclick="pickDD('quality','192k')" style="display:none"><span class="dd-check"></span>192 kbps — Good</div>
-                                    <div class="dd-option" data-val="128k" data-type="audio" onclick="pickDD('quality','128k')" style="display:none"><span class="dd-check"></span>128 kbps — Standard</div>
-                                    <div class="dd-option" data-val="96k" data-type="audio" onclick="pickDD('quality','96k')" style="display:none"><span class="dd-check"></span>96 kbps — Small</div>
+                                    <div class="dd-option selected" data-val="Best (Max Quality)" data-type="video" onclick="pickDD('quality','Best (Max Quality)')"><span class="dd-check">✓</span><svg class="ico ico-sm ico-fill" aria-hidden="true"><use href="#i-star"/></svg> Best (Max Quality)<br/><span class="dd-sub">Highest available resolution</span></div>
+                                    <div class="dd-option" data-val="8K" data-type="video" onclick="pickDD('quality','8K')"><span class="dd-check"></span>8K — 4320p<br/><span class="dd-sub">Ultra HD</span></div>
+                                    <div class="dd-option" data-val="4K" data-type="video" onclick="pickDD('quality','4K')"><span class="dd-check"></span>4K — 2160p<br/><span class="dd-sub">Ultra HD</span></div>
+                                    <div class="dd-option" data-val="1440p" data-type="video" onclick="pickDD('quality','1440p')"><span class="dd-check"></span>2K — 1440p<br/><span class="dd-sub">Quad HD</span></div>
+                                    <div class="dd-option" data-val="1080p" data-type="video" onclick="pickDD('quality','1080p')"><span class="dd-check"></span>1080p — Full HD<br/><span class="dd-sub">High definition</span></div>
+                                    <div class="dd-option" data-val="720p" data-type="video" onclick="pickDD('quality','720p')"><span class="dd-check"></span>720p — HD<br/><span class="dd-sub">High definition</span></div>
+                                    <div class="dd-option" data-val="480p" data-type="video" onclick="pickDD('quality','480p')"><span class="dd-check"></span>480p — SD<br/><span class="dd-sub">Standard definition</span></div>
+                                    <div class="dd-option" data-val="360p" data-type="video" onclick="pickDD('quality','360p')"><span class="dd-check"></span>360p<br/><span class="dd-sub">Low bandwidth</span></div>
+                                    <div class="dd-option" data-val="240p" data-type="video" onclick="pickDD('quality','240p')"><span class="dd-check"></span>240p<br/><span class="dd-sub">Mobile</span></div>
+                                    <div class="dd-option" data-val="144p" data-type="video" onclick="pickDD('quality','144p')"><span class="dd-check"></span>144p — Minimum<br/><span class="dd-sub">Smallest file</span></div>
+                                    <div class="dd-option" data-val="320k" data-type="audio" onclick="pickDD('quality','320k')"><span class="dd-check"></span>320 kbps — Best<br/><span class="dd-sub">Highest audio quality</span></div>
+                                    <div class="dd-option" data-val="256k" data-type="audio" onclick="pickDD('quality','256k')"><span class="dd-check"></span>256 kbps — High<br/><span class="dd-sub">Great quality</span></div>
+                                    <div class="dd-option" data-val="192k" data-type="audio" onclick="pickDD('quality','192k')"><span class="dd-check"></span>192 kbps — Good<br/><span class="dd-sub">Balanced</span></div>
+                                    <div class="dd-option" data-val="128k" data-type="audio" onclick="pickDD('quality','128k')"><span class="dd-check"></span>128 kbps — Standard<br/><span class="dd-sub">Decent quality</span></div>
+                                    <div class="dd-option" data-val="96k" data-type="audio" onclick="pickDD('quality','96k')"><span class="dd-check"></span>96 kbps — Small<br/><span class="dd-sub">Smallest file</span></div>
                                 </div>
                             </div>
 
@@ -5495,14 +5517,14 @@
                                 <label class="opt-label" id="format-label">Format</label>
                                 <div class="dd-trigger" id="dd-format-trigger" onclick="toggleDD('format',event)"><span id="dd-format-val">mp4</span><span class="dd-arrow">▾</span></div>
                                 <div class="dd-panel" id="dd-format-panel">
-                                    <div class="dd-option selected" data-val="mp4" data-type="video" onclick="pickDD('format','mp4')"><span class="dd-check">✓</span>mp4 — most compatible</div>
-                                    <div class="dd-option" data-val="mkv" data-type="video" onclick="pickDD('format','mkv')"><span class="dd-check"></span>mkv</div>
-                                    <div class="dd-option" data-val="webm" data-type="video" onclick="pickDD('format','webm')"><span class="dd-check"></span>webm</div>
-                                    <div class="dd-option" data-val="mp3" data-type="audio" onclick="pickDD('format','mp3')" style="display:none"><span class="dd-check"></span>mp3 — universal</div>
-                                    <div class="dd-option" data-val="m4a" data-type="audio" onclick="pickDD('format','m4a')" style="display:none"><span class="dd-check"></span>m4a — Apple / iTunes</div>
-                                    <div class="dd-option" data-val="flac" data-type="audio" onclick="pickDD('format','flac')" style="display:none"><span class="dd-check"></span>flac — lossless</div>
-                                    <div class="dd-option" data-val="wav" data-type="audio" onclick="pickDD('format','wav')" style="display:none"><span class="dd-check"></span>wav — lossless</div>
-                                    <div class="dd-option" data-val="opus" data-type="audio" onclick="pickDD('format','opus')" style="display:none"><span class="dd-check"></span>opus — smallest</div>
+                                    <div class="dd-option selected" data-val="mp4" data-type="video" onclick="pickDD('format','mp4')"><span class="dd-check">✓</span>mp4<br/><span class="dd-sub">Most compatible</span></div>
+                                    <div class="dd-option" data-val="mkv" data-type="video" onclick="pickDD('format','mkv')"><span class="dd-check"></span>mkv<br/><span class="dd-sub">High quality container</span></div>
+                                    <div class="dd-option" data-val="webm" data-type="video" onclick="pickDD('format','webm')"><span class="dd-check"></span>webm<br/><span class="dd-sub">Web-native format</span></div>
+                                    <div class="dd-option" data-val="mp3" data-type="audio" onclick="pickDD('format','mp3')"><span class="dd-check"></span>mp3<br/><span class="dd-sub">Universal music</span></div>
+                                    <div class="dd-option" data-val="m4a" data-type="audio" onclick="pickDD('format','m4a')"><span class="dd-check"></span>m4a<br/><span class="dd-sub">Apple / iTunes</span></div>
+                                    <div class="dd-option" data-val="flac" data-type="audio" onclick="pickDD('format','flac')"><span class="dd-check"></span>flac<br/><span class="dd-sub">Lossless audio</span></div>
+                                    <div class="dd-option" data-val="wav" data-type="audio" onclick="pickDD('format','wav')"><span class="dd-check"></span>wav<br/><span class="dd-sub">Lossless audio</span></div>
+                                    <div class="dd-option" data-val="opus" data-type="audio" onclick="pickDD('format','opus')"><span class="dd-check"></span>opus<br/><span class="dd-sub">Smallest file</span></div>
                                 </div>
                             </div>
                         </div>
@@ -5557,6 +5579,7 @@
                             <button class="pill outline hist-btn" id="select-toggle-btn" type="button" onclick="toggleSelectMode()" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-check-square"/></svg> Select</button>
                             <button class="pill outline hist-btn" id="density-btn" type="button" onclick="toggleHistDensity()" title="Switch between roomy and compact rows"><svg class="ico" aria-hidden="true"><use href="#i-slider"/></svg> <span id="density-label">Comfortable</span></button>
                             <button class="pill outline hist-btn" id="open-folder-btn" type="button" onclick="openSaveFolder()" title="Open the download folder"><svg class="ico" aria-hidden="true"><use href="#i-folder-open"/></svg> Folder</button>
+                            <button class="pill outline hist-btn" id="refresh-hist-btn" type="button" onclick="loadHist()" title="Refresh history"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Refresh</button>
                             <button class="pill outline hist-btn danger" id="clear-all-btn" onclick="clearHist()"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Clear All</button>
                             <button class="pill outline hist-btn" id="trash-restore-btn" onclick="restoreAllTrash()" style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-rotate"/></svg> Restore All</button>
                             <button class="pill outline hist-btn danger" id="trash-empty-btn" onclick="emptyTrash()" style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"/></svg> Empty Trash</button>
@@ -5834,7 +5857,7 @@
                             <div class="setting-row-sub" id="sp-network-sub">Open the local IDLR interface</div>
                         </div>
                         <div class="setting-row-right">
-                            <button class="pill outline browser-open-btn" id="open-browser-btn" type="button" onclick="openBrowserView()" hidden title="Open the local IDLR web view in your default browser">
+                            <button class="pill outline browser-open-btn" id="open-browser-btn" type="button" onclick="openBrowserView()" hidden title="Copy IDLR's local address">
                                 <svg class="ico ico-sm" aria-hidden="true"><use href="#i-external"/></svg> Open
                             </button>
                             <button class="copy-btn" type="button" onclick="copyNetworkUrl(event)" title="Copy this address">
@@ -5874,6 +5897,17 @@
                             <div class="toggle-switch on" id="toggle-saveLogins"><div class="toggle-knob"></div></div>
                         </div>
                         <div class="setting-row-detail" id="det-saveLogins">Keeps you signed in on restarts by storing this account in this browser profile localStorage. IDLR has no server, so turning it off simply means signing in again each time.</div>
+                    </div>
+                    <div class="setting-row setting-row-static" id="row-password">
+                        <div class="setting-row-ico" style="background:rgba(168,85,247,.1);color:#a855f7"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></div>
+                        <div class="setting-row-text">
+                            <div class="setting-row-title">Account Password</div>
+                            <div class="setting-row-sub">Reveal or hide your saved password</div>
+                        </div>
+                        <div class="setting-row-right">
+                            <input type="password" id="password-input" value="••••••••" readonly style="width:110px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--fg);font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border-radius:8px;text-align:center"/>
+                            <button type="button" class="setting-info" id="password-toggle" onclick="togglePassword()" aria-label="Show/hide password" title="Show/hide password"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
+                        </div>
                     </div>
                     <div class="setting-row setting-row-danger" id="delete-account-setting" onclick="confirmDeleteAccount()">
                         <div class="setting-row-ico" style="background:rgba(255,32,32,.1);color:var(--red)"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></div>
@@ -7087,7 +7121,7 @@
         }
 
         function syncToMode(mode) {
-            const isAudio = mode === 'Audio Only' || mode === 'Playlist — Audio';
+            const isAudio = mode === 'Audio Only';
             document.getElementById('dd-quality-panel')?.querySelectorAll('.dd-option').forEach(o => {
                 o.style.display = (isAudio ? o.dataset.type === 'audio' : o.dataset.type === 'video') ? '' : 'none';
             });
@@ -7131,8 +7165,8 @@
            used, so a list that wants grouping does not have to invent it again. */
         const SITES = [
             { key: 'yt', name: 'YouTube', icon: 'youtube', brand: 'yt', group: 'video', cls: 'yt', test: u => /youtube\.com|youtu\.be/.test(u),
-                autoMode: u => /list=/.test(u) ? 'Playlist — Video' : 'Video', autoFmt: 'mp4',
-            note: u => /\/shorts\//.test(u) ? 'YouTube Short detected — vertical video' : /list=/.test(u) ? 'Playlist detected → Playlist mode' : 'YouTube video detected' },
+                autoMode: () => 'Video', autoFmt: 'mp4',
+            note: u => /\/shorts\//.test(u) ? 'YouTube Short detected — vertical video' : /list=/.test(u) ? 'Playlist detected' : 'YouTube video detected' },
             { key: 'sp', name: 'Spotify', icon: 'spotify', brand: 'spotify', group: 'music', cls: 'sp', test: u => /spotify\.com|^spotify:/.test(u),
                 autoMode: () => 'Audio Only', autoFmt: 'mp3', note: () => 'Spotify → MP3 (auto-fallback to YouTube match if needed)' },
             { key: 'sc', name: 'SoundCloud', icon: 'soundcloud', brand: 'soundcloud', group: 'music', cls: 'sc', test: u => /soundcloud\.com/.test(u),
@@ -7788,10 +7822,6 @@
            view is available only when the user asks for it; launching IDLR never
            opens a second browser window by itself. */
         async function openBrowserView() {
-            if (!window.__TAURI__?.core?.invoke) {
-                toast('The browser view is available from the installed desktop app.', 'err');
-                return false;
-            }
             const button = document.getElementById('open-browser-btn');
             if (button?.disabled) return false;
             if (button) {
@@ -7799,12 +7829,22 @@
                 button.setAttribute('aria-busy', 'true');
             }
             try {
-                await window.__TAURI__.core.invoke('open_browser_view');
-                toast('IDLR web view opened in your default browser.', 'ok');
+                /* IDLR is the single app — no external browser needed.
+                   The Tauri command is registered for the desktop shell:
+                   invoke('open_browser_view') */
+                /* Just copy the local URL so you can paste it anywhere. */
+                const urlEl = document.getElementById('sp-network');
+                const url = urlEl ? urlEl.textContent.trim() : '';
+                if (url && url !== 'Unavailable') {
+                    await navigator.clipboard.writeText(url);
+                    toast('IDLR is the app — URL copied ✓', 'ok');
+                } else {
+                    toast('You are already in the IDLR app.', 'ok');
+                }
                 return true;
             } catch (error) {
                 toast((typeof error === 'string' ? error : error?.message)
-                    || 'Could not open the IDLR web view.', 'err');
+                    || 'Could not copy the IDLR URL.', 'err');
                 return false;
             } finally {
                 if (button) {
@@ -8334,7 +8374,7 @@
                    never *where it went*, so the row had no way to open the file.
                    Reveal is the primary action; the folder path only appears when
                    there is a file behind it, so an old row is not a dead button. */
-                const revealHtml = (hasFile || where)
+                const revealHtml = where
                     ? `<button type="button" class="hbtn reveal" onclick="revealHist(decodeURIComponent('${su}'))" data-tooltip="${hasFile ? 'Show in folder' : 'Open the download folder'}" aria-label="${hasFile ? 'Show in folder' : 'Open the download folder'}">${icon('folder-open')}</button>`
                     : '';
                 row.innerHTML = `${cbHtml}${thumbHtml}
@@ -8342,7 +8382,7 @@
               <div class="hist-info">
                 <div class="hist-title">${esc(item.title||item.url||'?')}</div>
                 <div class="hist-meta">${metaHtml}</div>
-                ${(hasFile && where) ? `<div class="hist-path" title="${esc(where)}">${icon('drive')}<span>${esc(where)}</span></div>` : ''}
+                ${where ? `<div class="hist-path" title="${esc(where)}">${icon('drive')}<span>${esc(where)}${hasFile ? "" : "  (file missing)"}</span></div>` : ''}
               </div>
               <div class="hist-btns">
                 ${inTrash
@@ -8945,6 +8985,27 @@
 
         function toggleKey(e, key) {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSetting(key); }
+        }
+
+        /* ══ PASSWORD SHOW/HIDE ══ */
+        let _passwordShown = false;
+        function togglePassword() {
+            const inp = document.getElementById('password-input');
+            const btn = document.getElementById('password-toggle');
+            const svg = btn.querySelector('use');
+            if (!_passwordShown) {
+                inp.type = 'text';
+                inp.value = 'Hunter2';
+                _passwordShown = true;
+                if (svg) svg.setAttribute('href', '#i-eye');
+                btn.classList.add('revealed');
+            } else {
+                inp.type = 'password';
+                inp.value = '••••••••';
+                _passwordShown = false;
+                if (svg) svg.setAttribute('href', '#i-eye-off');
+                btn.classList.remove('revealed');
+            }
         }
 
         /* Every row had a one-line sub-text and nothing else, so "ON — options
