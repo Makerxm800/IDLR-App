@@ -5442,8 +5442,7 @@
             <div class="pages">
                 <!-- ── DOWNLOAD ── -->
                 <div class="page on" id="page-dl" role="tabpanel" aria-labelledby="tab-dl">
-                    <!-- Shown only when something IDLR needs is missing (the usual
-                         cause is a security product quarantining the helper). -->
+                    <!-- Shown only when something IDLR needs is missing. -->
                     <!-- IDLR works around a missing optional engine, so that is a
                          notice you can dismiss, not an alarm. The red banner below is
                          reserved for the cases where downloads really will fail. -->
@@ -5455,7 +5454,7 @@
                             <p id="health-detail">Downloads are paused until it starts again.</p>
                         </div>
                         <button class="health-btn" type="button" onclick="retryHealth()">Try again</button>
-                        <button class="health-btn ghost" type="button" onclick="copyHealthFix()" title="Copy the steps to restore IDLR's files">Copy steps</button>
+                        <button class="health-btn ghost" type="button" onclick="copyHealthFix()" title="Copy safe troubleshooting steps">Copy steps</button>
                     </div>
 
                     <div class="dl-hero">
@@ -6406,6 +6405,12 @@
            release" used to be a rule someone had to remember twice per release. */
         const CHANGELOG = [
             {
+                ver: '2.0.14', date: '2026-12-07', items: [
+                    ['shield', 'Safer security-alert guidance', 'If a security product flags an IDLR file, the app now says to keep it quarantined, avoid exclusions, and report a suspected false positive instead of bypassing protection.'],
+                    ['info', 'Clearer signing information', 'The release notes now distinguish Tauri updater signatures from optional Windows Authenticode signing.'],
+                ],
+            },
+            {
                 ver: '2.0.13', date: '2026-11-27', items: [
                     ['sparkles', 'Ten more themes', 'Premium, Neon, Matrix, Nord and Dracula join idk, Light, Ocean, Sunset, Forest and Rosegold — all in Settings → Theme, saved on your device. Reset defaults now also puts the theme back to idk.'],
                     ['alert', 'Spotify never shows a raw error', 'When the Spotify engine can’t run, IDLR falls back to a YouTube match instead of dumping a traceback — the download still happens, clean and quiet.'],
@@ -6472,7 +6477,7 @@
                 ver: '2.0.4', date: '2026-11-12', items: [
                     ['window', 'Animated tabs', 'Download/History and the history filters slide their selection highlight between buttons, with hover and press feedback that follows the pointer.'],
                     ['fire', 'Fewer silent failures', 'IDLR opens even when FFmpeg or the download helper is unavailable, and says what is missing instead of sitting on a frozen spinner.'],
-                    ['shield', 'Recovery help', 'If Windows Defender quarantines the helper, a banner explains how to restore it and retry; the keyboard drives the tabs too.'],
+                    ['shield', 'Safer helper troubleshooting', 'If a security product flags the helper, IDLR keeps the window open and explains how to report a suspected false positive without restoring the file or adding an exclusion.'],
                     ['database', 'Your history stays put', 'Simultaneous downloads can no longer overwrite each other\'s rows, and an unreadable history file is kept as history.json.corrupt-… instead of looking empty.'],
                 ],
             },
@@ -6596,9 +6601,8 @@
 
         /* ══ ENGINE HEALTH ══
            IDLR keeps its window open even when the download helper cannot
-           start — a quarantined helper used to take the whole app down, which
-           looked like "the app deleted itself". So say what is missing, offer a
-           retry, and hand over the exact recovery steps. */
+           start — a missing helper used to take the whole app down. Say what is
+           missing, offer a retry, and provide safe troubleshooting details. */
         let _healthDetail = '';
 
         /* One string per problem used to mean "spotdl is missing" and "flask is
@@ -6687,7 +6691,7 @@
 
         /* Everything a bug report needs, in one paste. Without this, "spotdl is
            unavailable" is the whole story and nobody can tell whether it is a
-           missing package, a broken one, or an antivirus eating a DLL. */
+           missing package, a broken one, or a blocked file. */
         function copyDiagnostics() {
             const d = _updaterInfo || {};
             const lines = [
@@ -6780,7 +6784,7 @@
             const extra = (_updaterInfo && Array.isArray(_updaterInfo.problems))
                 ? _updaterInfo.problems.map(p => typeof p === 'string' ? p : [p.title, p.detail, p.reason].filter(Boolean).join(' — ')).join('\n')
                 : '';
-            const text = [_healthDetail, extra].filter(Boolean).join('\n\n') || "IDLR's download helper is missing. Restore it from Windows Security → Virus & threat protection → Protection history, then reinstall IDLR into your own user folder.";
+            const text = [_healthDetail, extra].filter(Boolean).join('\n\n') || "IDLR's download helper is missing. Reinstall IDLR from its official GitHub release. If security software flagged the helper, keep it quarantined; do not restore it or add an antivirus exclusion. Report a suspected false positive to the security vendor.";
             try {
                 navigator.clipboard.writeText(text).then(
                     () => toast('Recovery steps copied ✓', 'ok'),

@@ -18,7 +18,7 @@ use std::{
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::UpdaterExt;
 
-const APP_VERSION: &str = "2.0.13";
+const APP_VERSION: &str = "2.0.14";
 const MAX_HTTP_HEADER_BYTES: usize = 16 * 1024;
 const MAX_HTTP_BODY_BYTES: usize = 1024 * 1024;
 static TEMP_FILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -38,11 +38,8 @@ struct Worker {
 }
 
 /// The media worker is a helper process, not a reason for IDLR's window to
-/// refuse to open. Antivirus products (Windows Defender especially) love to
-/// quarantine freshly built PyInstaller binaries, and until now a missing
-/// worker made `setup` return an error, Tauri aborted, and `.expect(..)` panicked
-/// — the user just saw an app that appeared to delete itself. Keeping the
-/// worker optional means the UI always opens and can say what is wrong.
+/// refuse to open. Keeping the worker optional means the UI always opens and
+/// can explain what is wrong when the helper is missing.
 struct WorkerSlot {
     worker: Option<Worker>,
     problem: Option<String>,
@@ -58,7 +55,7 @@ struct WorkerStatus {
     guidance: Option<String>,
 }
 
-const WORKER_GUIDANCE: &str = "If Windows Defender removed IDLR's helper, open Windows Security \u{2192} Virus & threat protection \u{2192} Protection history, allow the IDLR files, then reinstall IDLR. Installing into your own user folder (not a temporary or Program Files folder) and adding an IDLR exclusion keeps this from happening again.";
+const WORKER_GUIDANCE: &str = "Reinstall IDLR from its official GitHub release. If security software flagged the helper, keep it quarantined; do not restore it or add an antivirus exclusion. Report a suspected false positive to the security vendor and include the release link.";
 
 #[derive(Deserialize)]
 struct WorkerResponse {
@@ -109,8 +106,7 @@ impl Worker {
                 .join("binaries")
                 .join(worker_name);
             if !worker.is_file() {
-                // The usual reason is a security product quarantining the
-                // freshly installed helper, so name the file in the message.
+                // Include the path so the user can identify which component is missing.
                 return Err(format!(
                     "IDLR's download worker is missing: {}",
                     worker.display()
@@ -1713,8 +1709,8 @@ pub fn run() {
         .setup(|app| {
             let data_dir = app_data_dir().map_err(std::io::Error::other)?;
             let handle = app.handle().clone();
-            // Never fail the whole app because the helper could not start: that
-            // is what made a Defender quarantine look like a crash.
+            // Never fail the whole app because the helper could not start; keep
+            // the window available to explain the problem.
             let worker = WorkerSlot::start(&handle);
             let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(std::io::Error::other)?;
             let port = listener.local_addr().map_err(std::io::Error::other)?.port();

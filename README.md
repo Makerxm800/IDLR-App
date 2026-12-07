@@ -7,7 +7,7 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![yt‑dlp](https://img.shields.io/badge/yt--dlp-latest-orange)
 
-> **Current version: v2.0.13** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
+> **Current version: v2.0.14** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
 
 ### 📥 [Download for Windows](https://github.com/Makerxm800/IDLR-App/releases/latest/download/IDLR-App-Setup.exe) · [All platforms (Linux · macOS)](https://github.com/Makerxm800/IDLR-App/releases/latest)
 
@@ -76,8 +76,8 @@
 | `No downloadable video found` | The page is login-walled, JS-only, or DRM-protected (e.g. Netflix) |
 | ⚠ No FFmpeg | Install FFmpeg and restart IDLR — it re-checks before every download |
 | App won't open | Check `~/.idlr_app/idlr.log`; Windows needs WebView2, Linux needs GTK 3 + WebKit2GTK 4.1 |
-| Downloads never start | Antivirus may have quarantined the helper — the app shows a banner with **Try again** and recovery steps |
-| App is flagged by Defender/SmartScreen | Unsigned download tools get heuristic flags; see [the antivirus notes](docs/antivirus.md) |
+| Downloads never start | Use **Try again** once. If a security product flagged a helper, keep it quarantined and follow the [safe alert guidance](docs/antivirus.md) |
+| App is flagged by Defender/SmartScreen | Do not run or whitelist the flagged file; see [safe alert guidance](docs/antivirus.md) |
 
 ---
 
@@ -95,7 +95,7 @@ python app.py --browser       # or just the browser UI + Flask API
 
 **Test:** `python -m unittest discover -s tests` (130 tests; also runs on every PR, on all three OSes).
 
-**Release:** `python scripts/set_version.py X.Y.Z`, add the What's New entry in `index.html` and a changelog entry below, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The release workflow tests, builds signed Windows/Linux/macOS installers, and publishes them with the updater manifest. `python scripts/set_version.py --check` verifies all seven version files agree.
+**Release:** `python scripts/set_version.py X.Y.Z`, add the What's New entry in `index.html` and a changelog entry below, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The release workflow tests, builds Windows/Linux/macOS installers, and publishes updater artifacts signed with the Tauri updater key. Windows Authenticode signing is optional and requires a separately configured certificate. `python scripts/set_version.py --check` verifies all seven version files agree.
 
 | To change… | Edit… |
 |---|---|
@@ -106,21 +106,25 @@ python app.py --browser       # or just the browser UI + Flask API
 | Release pipeline | `.github/workflows/idlr-app-release.yml` |
 
 <details>
-<summary><strong>Packaging, signing & antivirus notes</strong></summary>
+<summary><strong>Packaging, signing & security alerts</strong></summary>
 
 - The media worker and Spotify helper are bundled as private resources — the installed app needs **no Python installation**.
 - FFmpeg is bundled once beside the helpers (not inside each), which is why the installer is ~148 MB instead of 235 MB.
-- Helpers carry real version metadata and UPX packing is off — the two biggest antivirus heuristics.
-- Set `IDLR_SIGN_THUMBPRINT` on a machine with `signtool` and a certificate, and `build.py` signs the helpers and the installer.
+- Windows helpers include version metadata. Authenticode signing is optional; it requires a code-signing certificate and does not guarantee that security software will accept a file.
 - Updater packages are signature-verified by Tauri. Generate the key once with `npm run tauri -- signer generate -w "$env:USERPROFILE\.tauri\idlr-updater.key"`, keep the private key backed up, and add it as the `TAURI_SIGNING_PRIVATE_KEY` Actions secret (plus `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if used).
 - The macOS leg is best-effort: if its runner is unavailable, the release ships without a DMG and macOS installs simply take the next one.
-- If Windows removes the helper: **Windows Security → Virus & threat protection → Protection history → Allow on device**, then add an exclusion for the IDLR folder and reinstall.
+- If security software flags IDLR, keep the file quarantined; do not restore it, disable protection, or create an exclusion. Follow the [safe alert guidance](docs/antivirus.md).
 
 </details>
 
 ---
 
 ## 📜 Changelog
+
+### v2.0.14 — safer security-alert guidance
+
+- **No advice to bypass antivirus** — the app and docs now say to keep flagged files quarantined, avoid exclusions, and report suspected false positives.
+- **Clearer release signing details** — distinguishes signed Tauri updater artifacts from optional Windows Authenticode signing.
 
 ### v2.0.13 — cleaner themes, no more raw errors
 

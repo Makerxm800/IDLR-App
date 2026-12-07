@@ -189,6 +189,20 @@ class FrontendConsistencyTests(unittest.TestCase):
             f"v{version} has no What's-New entry at the top of the changelog",
         )
 
+    def test_security_alert_guidance_does_not_bypass_quarantine(self):
+        root = INDEX.parent
+        guide = (root / "docs" / "antivirus.md").read_text(encoding="utf-8").lower()
+        readme = (root / "README.md").read_text(encoding="utf-8").lower()
+        rust = (root / "src-tauri" / "src" / "lib.rs").read_text(encoding="utf-8").lower()
+        visible_ui = text_the_user_can_read(self.html).lower()
+
+        self.assertIn("do not run it, restore it from quarantine", guide)
+        self.assertIn("do not restore it, disable protection, or create an exclusion", readme)
+        self.assertIn("do not restore it or add an antivirus exclusion", rust)
+        self.assertIn("do not restore it or add an antivirus exclusion", self.html.lower())
+        self.assertNotIn("allow the idlr files", readme + rust + visible_ui)
+        self.assertNotIn("add an exclusion for the idlr folder", readme + rust + self.html.lower())
+
     def test_native_browser_view_is_opened_only_by_an_explicit_button(self):
         """The native window must not launch a second browser at startup."""
         rust = (INDEX.parent / "src-tauri" / "src" / "lib.rs").read_text(encoding="utf-8")
