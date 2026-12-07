@@ -1,13 +1,13 @@
 # ⚡ IDLR App — Internet Downloader
 
-**Paste a link. Get the file.** YouTube, Spotify, TikTok, Instagram, Twitch, HLS streams and 1000+ more — downloaded straight to your PC. No ads, no redirects, nothing leaves your machine.
+**Paste a link. Get the file.** YouTube, Spotify, TikTok, Instagram, Twitch, HLS streams and 1000+ more — downloaded straight to your PC. No ads or redirects. App history stays local; download requests connect to the selected service.
 
 ![Platform](https://img.shields.io/badge/Windows%20·%20Linux%20·%20macOS-desktop-ff2020)
 ![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![yt‑dlp](https://img.shields.io/badge/yt--dlp-latest-orange)
 
-> **Current version: v2.0.14** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
+> **Current version: v2.0.15** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
 
 ### 📥 [Download for Windows](https://github.com/Makerxm800/IDLR-App/releases/latest/download/IDLR-App-Setup.exe) · [All platforms (Linux · macOS)](https://github.com/Makerxm800/IDLR-App/releases/latest)
 
@@ -120,6 +120,13 @@ python app.py --browser       # or just the browser UI + Flask API
 ---
 
 ## 📜 Changelog
+
+### v2.0.15 — clearer History and privacy details
+
+- **Consistent tab styling** — the main and History tabs now share a calmer red selection treatment.
+- **History actions match their behavior** — bulk move-to-Trash is clearly labeled, scoped to Files, and empty states offer useful next steps.
+- **History summaries follow the view** — counts and sizes now reflect the active tab and search.
+- **Accurate network disclosures** — Info, Privacy, and Cookies explain local data storage and requests for downloads, updates, and fonts.
 
 ### v2.0.14 — safer security-alert guidance
 

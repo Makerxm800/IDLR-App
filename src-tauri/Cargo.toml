@@ -1,6 +1,6 @@
 [package]
 name = "idlr"
-version = "2.0.14"
+version = "2.0.15"
 description = "IDLR App Internet Downloader"
 authors = ["IDLR"]
 license = "MIT"
