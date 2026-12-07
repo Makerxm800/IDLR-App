@@ -9,7 +9,7 @@ import io
 import importlib.util
 from pathlib import Path
 
-APP_VERSION = "2.0.13"
+APP_VERSION = "2.0.15"
 APP_DIR = os.path.join(os.path.expanduser("~"), ".idlr_app")
 os.makedirs(APP_DIR, exist_ok=True)
 _YTDLP_UPDATE_STATE = os.path.join(APP_DIR, "ytdlp-update.json")
@@ -131,9 +131,9 @@ def _find_bundled_binary(name):
     """Locate a helper executable IDLR ships next to its own binary.
 
     The bundled worker may end up in `.../binaries/` (one-file layout) or
-    `.../binaries/idlr-worker/` (folder layout, which antivirus heuristics
-    complain about far less). Search both instead of assuming the file sits
-    right next to us — a missing helper must never look like a crash.
+    `.../binaries/idlr-worker/` (folder layout). Search both instead of
+    assuming the file sits right next to us — a missing helper must never
+    look like a crash.
     """
     try:
         base = Path(os.path.dirname(sys.executable)).resolve()
@@ -174,7 +174,7 @@ def _looks_like_engine_failure(output):
     `_spotify_run` falls back to a YouTube match for every failure, so without this
     a private or DRM'd track would raise a banner about IDLR's downloader. The
     marker list is deliberately about import/traceback noise: that is what a broken
-    or quarantined helper prints, and it is what no per-track error looks like.
+    or broken helper prints, and it is what no per-track error looks like.
     """
     text = output or ""
     return any(marker in text for marker in _ENGINE_MARKERS)
@@ -184,8 +184,7 @@ def _dependency_present(pkg, module):
     """Cheap, import-time answer to "can this optional feature possibly work?".
 
     Returns (ok, reason). Never imports anything and never runs a subprocess:
-    this sits on the startup path, on a cold Windows start, inside files
-    antivirus is scanning.
+    this sits on the startup path and should stay inexpensive.
     """
     if IS_FROZEN and pkg == "spotdl":
         found = _find_bundled_binary(SPOTDL_HELPER) is not None
@@ -203,7 +202,7 @@ def _pip_install(pkg, timeout=180):
     """Best-effort dependency repair for source installs only.
 
     Never used in the bundled app (pip inside a frozen build writes next to
-    the exe and is exactly what antivirus heuristics love to quarantine), and
+    the exe and can fail in a read-only install), and
     never fatal: a blocked network or a PEP-668 managed environment must not
     stop IDLR from starting.
     """
@@ -224,8 +223,8 @@ for p, i in [("flask", "flask"), ("yt-dlp", "yt_dlp"),
             # spotdl costs ~1.3 s (fastapi, mutagen, aiohttp, ytmusicapi behind
             # it) on every single launch, and it is only ever needed for a
             # Spotify link, which runs in its own child process anyway. On a
-            # cold Windows start with antivirus scanning the extracted files
-            # that import was a visible chunk of "IDLR takes forever to open".
+            # cold Windows start that import was a visible chunk of
+            # "IDLR takes forever to open".
             # In the packaged build the answer also has to come from the helper
             # that owns the dependency, not from this process — see
             # _dependency_present().
@@ -265,15 +264,17 @@ for p, i in [("flask", "flask"), ("yt-dlp", "yt_dlp"),
         # traceback in the log and lets the desktop worker answer with a real
         # error message instead of vanishing mid-handshake.
         report_issue(p, f"{p} is required but broken",
-                     "IDLR cannot start until this is repaired — reinstall the app, "
-                     "and check Windows Defender's protection history for a "
-                     "quarantined file.",
+                     "IDLR cannot start until this is repaired — reinstall the app. "
+                     "If security software flagged a file, keep it quarantined and "
+                     "do not add an exclusion; contact the project maintainer if "
+                     "you believe the report is a false positive.",
                      "blocking", f"{type(e).__name__}: {e}")
         raise RuntimeError(
             f"IDLR cannot start: the required component '{p}' is missing or broken "
             f"({type(e).__name__}: {str(e)[:160]}). "
-            "If you installed IDLR manually, reinstall it; Windows Defender sometimes "
-            "quarantines IDLR's bundled files — restore them and add an exclusion."
+            "If security software flagged a file, keep it quarantined and do not "
+            "add an exclusion. Download a fresh copy from the official IDLR "
+            "releases and report suspected false positives to the vendor."
         )
 
 log("SETUP", "Loading application modules ...")
@@ -364,7 +365,7 @@ def _setup_ffmpeg():
     """Make ffmpeg/ffprobe reachable — and NEVER let this kill startup.
 
     static-ffmpeg downloads a ~30 MB FFmpeg build the first time it runs. That
-    network call (a proxy, a certificate-rewriting antivirus, a read-only
+    network call (a proxy, a read-only
     install folder, or a stale lock file left by a previous crash) used to raise
     straight out of `import app`, which took down the whole app and the bundled
     worker with it: IDLR simply never opened. Prefer a system FFmpeg, treat the
@@ -394,8 +395,7 @@ def _setup_ffmpeg():
         return
     if IS_FROZEN:
         # An installed app must not create files inside its own (possibly
-        # read-only, Program Files) folder — that is also exactly the kind of
-        # behaviour antivirus loves to block. The build ships FFmpeg instead.
+        # read-only, Program Files) folder. The build ships FFmpeg instead.
         report_issue("ffmpeg", "This IDLR build has no FFmpeg and none is on your PATH",
                      "Install FFmpeg, or update IDLR to a build that bundles it — needed "
                      "for MP3 conversion and for merging video with audio.",
@@ -426,8 +426,9 @@ def _setup_ffmpeg():
         except Exception as e:
             log("SETUP", f"  [WARN] Background FFmpeg setup failed ({type(e).__name__}: {str(e)[:110]})")
             report_issue("ffmpeg", "IDLR could not prepare FFmpeg",
-                         "Install FFmpeg yourself (offline, proxy, or antivirus blocked "
-                         "the automatic copy). MP3 conversion and merging need it.",
+                         "Install FFmpeg from its official source, or check your "
+                         "network and permissions if automatic setup failed. MP3 "
+                         "conversion and merging need it.",
                          "blocking", f"{type(e).__name__}: {e}")
 
     threading.Thread(target=fetch, name="idlr-ffmpeg-setup", daemon=True).start()
@@ -564,10 +565,9 @@ def _salvage_json(p, error, default):
 def _replace_with_retry(src, dst, attempts=6):
     """os.replace that survives Windows file locking.
 
-    Defender holds newly written files for a fraction of a second to scan them;
-    a replace that lands in that window raises PermissionError and the save is
-    simply lost. A few short retries fix that, and the final failure is logged
-    instead of swallowed.
+    Windows may briefly lock a newly written file; a replace that lands in that
+    window raises PermissionError and the save is simply lost. A few short
+    retries fix that, and the final failure is logged instead of swallowed.
     """
     last = None
     for attempt in range(attempts):
@@ -1367,7 +1367,8 @@ def _spotify_run(job, url, savepath, user, fmt, quality="320k", job_id="?", want
             if worker_path is None:
                 raise FileNotFoundError(
                     f"Bundled Spotify helper is missing next to {sys.executable} — "
-                    "Windows Defender may have quarantined it."
+                    "Reinstall IDLR from its official release; if security software "
+                    "flagged the file, keep it quarantined and report the detection."
                 )
             cmd = [worker_path]
         else:

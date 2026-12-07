@@ -189,6 +189,54 @@ class FrontendConsistencyTests(unittest.TestCase):
             f"v{version} has no What's-New entry at the top of the changelog",
         )
 
+    def test_history_actions_and_summary_match_the_selected_view(self):
+        clear_button = re.search(
+            r'<button\b[^>]*id="clear-all-btn"[^>]*>(.*?)</button>',
+            self.markup,
+            re.S,
+        )
+        self.assertIsNotNone(clear_button, "the bulk history action is missing")
+        self.assertIn("Move all to Trash", clear_button.group(1))
+
+        self.assertIn("show('clear-all-btn', t === 'files')", self.html)
+
+        update_counts = re.search(
+            r"function updateHistCounts\(\) \{(.*?)\n\s*\}", self.html, re.S
+        )
+        self.assertIsNotNone(update_counts, "the History summary updater is missing")
+        self.assertIn("getFilteredItems()", update_counts.group(1))
+
+    def test_history_empty_states_offer_search_and_download_actions(self):
+        render = re.search(
+            r"function renderHistItems\(\) \{(.*?)\n\s*function toggleSelect",
+            self.html,
+            re.S,
+        )
+        self.assertIsNotNone(render, "the History renderer is missing")
+        self.assertIn('onclick="clearSearch()"', render.group(1))
+        self.assertIn("onclick=\"gotoTab('dl')\"", render.group(1))
+
+    def test_privacy_copy_discloses_external_network_requests(self):
+        visible = text_the_user_can_read(self.html).lower()
+        self.assertIn("download requests connect to the source site", visible)
+        self.assertIn("update checks may contact github and pypi", visible)
+        self.assertIn("google fonts may contact google", visible)
+        self.assertNotIn("nothing you do in idlr is transmitted anywhere", visible)
+
+    def test_security_alert_guidance_does_not_bypass_quarantine(self):
+        root = INDEX.parent
+        guide = (root / "docs" / "antivirus.md").read_text(encoding="utf-8").lower()
+        readme = (root / "README.md").read_text(encoding="utf-8").lower()
+        rust = (root / "src-tauri" / "src" / "lib.rs").read_text(encoding="utf-8").lower()
+        visible_ui = text_the_user_can_read(self.html).lower()
+
+        self.assertIn("do not run it, restore it from quarantine", guide)
+        self.assertIn("do not restore it, disable protection, or create an exclusion", readme)
+        self.assertIn("do not restore it or add an antivirus exclusion", rust)
+        self.assertIn("do not restore it or add an antivirus exclusion", self.html.lower())
+        self.assertNotIn("allow the idlr files", readme + rust + visible_ui)
+        self.assertNotIn("add an exclusion for the idlr folder", readme + rust + self.html.lower())
+
     def test_native_browser_view_is_opened_only_by_an_explicit_button(self):
         """The native window must not launch a second browser at startup."""
         rust = (INDEX.parent / "src-tauri" / "src" / "lib.rs").read_text(encoding="utf-8")

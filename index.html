@@ -791,14 +791,15 @@
         .tab-strip-ready .tab-indicator,
         .tab-strip-ready .hist-indicator { opacity: 1; }
         .tab-indicator {
-            background: rgba(255, 255, 255, 0.09);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 2px 12px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08);
+            background: var(--redsoft);
+            border: 1px solid var(--redglow);
+            box-shadow: inset 0 0 0 1px var(--redglow);
             z-index: 1;
         }
         .hist-indicator {
-            background: linear-gradient(135deg, var(--red), var(--red2));
-            box-shadow: 0 4px 18px var(--redglow);
+            background: var(--redsoft);
+            border: 1px solid var(--redglow);
+            box-shadow: inset 0 0 0 1px var(--redglow);
             z-index: 1;
         }
         /* hover ghost: the faint fill that follows the pointer between buttons */
@@ -834,9 +835,9 @@
             border-color: rgba(20, 30, 60, 0.1);
         }
         body[data-theme="light"] .tab-indicator {
-            background: #ffffff;
-            border-color: rgba(20, 30, 60, 0.1);
-            box-shadow: 0 2px 10px rgba(20, 30, 60, .15);
+            background: var(--redsoft);
+            border-color: var(--redglow);
+            box-shadow: inset 0 0 0 1px var(--redglow);
         }
         body[data-theme="light"] .hover-ghost,
         body[data-theme="light"] .hist-hover {
@@ -2300,8 +2301,8 @@
         .hist-tab.pressing > .hist-tab-inner { transform: scale(.94); }
         /* the red fill is the sliding .hist-indicator, not a background swap,
            so switching tabs is a movement instead of a jump-cut */
-        .hist-tab.active { color: #fff; }
-        .hist-tab.active .hist-tab-cnt { background: rgba(255, 255, 255, .22); color: #fff; }
+        .hist-tab.active { color: var(--red); }
+        .hist-tab.active .hist-tab-cnt { background: var(--redglow); color: var(--red); }
         .hist-tab-cnt {
             font-family: 'DM Mono', monospace;
             font-size: 10px;
@@ -4479,12 +4480,13 @@
         .hist-tab.active .hist-tab-label { font-weight: 700; }
         .hist-indicator {
             background: var(--redsoft);
+            border-color: var(--redglow);
             box-shadow: inset 0 0 0 1px var(--redglow);
         }
         .tab-indicator {
-            background: var(--s3);
-            border-color: var(--bdr2);
-            box-shadow: 0 2px 12px rgba(0, 0, 0, .18);
+            background: var(--redsoft);
+            border-color: var(--redglow);
+            box-shadow: inset 0 0 0 1px var(--redglow);
         }
         .hover-ghost,
         .hist-hover { background: var(--s3); }
@@ -5110,10 +5112,10 @@
         <div class="modal-bg" id="privacy-modal" style="display:none" onclick="if(event.target===this)closeModal('privacy')">
             <div class="modal"><button class="modal-close" onclick="closeModal('privacy')" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
                 <h3><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> Privacy Policy</h3>
-                <div class="modal-section"><h4>100% Local</h4><p>IDLR runs entirely on your own device. Your account, history, and settings are stored in <span style="font-family:'DM Mono',monospace;background:rgba(255,255,255,0.04);padding:1px 5px;border-radius:4px">~/.idlr_app/</span> on your machine only.</p></div>
-                <div class="modal-section"><h4>Zero Data Collection</h4><p>We collect no personal data. We run no analytics. We have no servers. Nothing you do in IDLR is transmitted anywhere.</p></div>
-                <div class="modal-section"><h4>No Third-Party Sharing</h4><p>Your data is never sold, rented, or shared with anyone, period.</p></div>
-                <div class="modal-highlight">✓ No servers &nbsp;·&nbsp; ✓ No analytics &nbsp;·&nbsp; ✓ No data sharing &nbsp;·&nbsp; ✓ 100% private</div>
+                <div class="modal-section"><h4>Local app data</h4><p>Your account, history, and settings are stored in <span style="font-family:'DM Mono',monospace;background:rgba(255,255,255,0.04);padding:1px 5px;border-radius:4px">~/.idlr_app/</span> on this device.</p></div>
+                <div class="modal-section"><h4>Network requests</h4><p>IDLR does not run a hosted account service, analytics, or telemetry. Download requests connect to the source site and its media servers. Update checks may contact GitHub and PyPI, and Google Fonts may contact Google to load fonts. Those providers receive normal network metadata and follow their own privacy policies.</p></div>
+                <div class="modal-section"><h4>What stays on this device</h4><p>IDLR does not upload your account, history, or settings to an IDLR server. Links are sent to the selected source only when needed to process a download.</p></div>
+                <div class="modal-highlight">✓ Local history &amp; settings &nbsp;·&nbsp; ✓ No IDLR analytics &nbsp;·&nbsp; Network used for downloads, updates &amp; fonts</div>
                 <button class="btn-red" onclick="closeModal('privacy')" style="margin-top:16px">Got it</button>
             </div>
         </div>
@@ -5122,10 +5124,10 @@
             <div class="modal"><button class="modal-close" onclick="closeModal('cookie')" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
                 <h3><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg> Zero Cookie Policy</h3>
                 <div class="modal-section"><h4>No Cookies</h4><p>IDLR uses <strong style="color:var(--fg)">zero cookies</strong> — no tracking cookies, no advertising cookies, no analytics cookies of any kind.</p></div>
-                <div class="modal-section"><h4>LocalStorage Only</h4><p>Session data is stored in your browser's <span style="font-family:'DM Mono',monospace;background:rgba(255,255,255,0.04);padding:1px 5px;border-radius:4px">localStorage</span>, which lives only on your device and is never transmitted anywhere.</p></div>
+                <div class="modal-section"><h4>LocalStorage Only</h4><p>Session data is stored in your browser's <span style="font-family:'DM Mono',monospace;background:rgba(255,255,255,0.04);padding:1px 5px;border-radius:4px">localStorage</span> on this device. IDLR uses its local service for app features; download, update, and font requests may contact their providers as described in the Privacy Policy.</p></div>
                 <div class="modal-green-box">
                     <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--grn);margin-bottom:6px">Cookie Report</div>
-                    <div style="font-size:12px;color:var(--fg2)">✓ 0 cookies &nbsp;·&nbsp; ✓ 0 trackers &nbsp;·&nbsp; ✓ 0 data collected &nbsp;·&nbsp; ✓ 100% private</div>
+                    <div style="font-size:12px;color:var(--fg2)">✓ 0 tracking cookies &nbsp;·&nbsp; ✓ No analytics &nbsp;·&nbsp; ✓ Local history &nbsp;·&nbsp; Network requests disclosed in Privacy</div>
                 </div>
                 <button class="btn-red" onclick="closeModal('cookie')" style="margin-top:16px">Accept (nothing changes)</button>
             </div>
@@ -5392,7 +5394,7 @@
                         <div class="info-hero-logo"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 14v23m0 0 9-9m-9 9-9-9M19 45h26" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                         <div class="info-hero-txt">
                             <div class="info-hero-name">IDLR <span class="info-hero-ver js-appver"></span></div>
-                            <div class="info-hero-sub">Internet Downloader — video &amp; audio from 1000+ sites. Runs 100% on your PC, zero tracking.</div>
+                            <div class="info-hero-sub">Internet Downloader — video &amp; audio from 1000+ sites. History stays on this device; downloads and updates connect to their providers.</div>
                             <div class="info-badges">
                                 <span class="badge-ok" id="info-badge-platform">—</span>
                                 <span class="badge-ok" id="info-badge-frozen">Browser build</span>
@@ -5410,7 +5412,7 @@
                         <div class="info-feat"><span class="info-feat-ico"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg></span><span><b>Paste any link</b> — YouTube, Spotify, TikTok, Instagram, HLS and movie streams. The site is detected and options are set for it.</span></div>
                         <div class="info-feat"><span class="info-feat-ico"><svg class="ico" aria-hidden="true"><use href="#i-slider"/></svg></span><span><b>Pick quality &amp; format</b> — 144p to 8K video, or 96–320 kbps audio as MP3, M4A, FLAC, WAV or OPUS.</span></div>
                         <div class="info-feat"><span class="info-feat-ico"><svg class="ico" aria-hidden="true"><use href="#i-folder-open"/></svg></span><span><b>Find your files</b> — every finished download keeps its path, so History can open the folder it landed in.</span></div>
-                        <div class="info-feat"><span class="info-feat-ico"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span><span><b>Private by construction</b> — accounts, history and settings live in IDLR's own folder on this machine. There is no IDLR server to send anything to.</span></div>
+                        <div class="info-feat"><span class="info-feat-ico"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span><span><b>Private by construction</b> — account, history and settings stay in IDLR's data folder here. Download requests connect to the selected source; update checks and remote fonts may contact their providers.</span></div>
                     </div>
                     <div class="settings-section-label">Supported sources</div>
                     <div class="info-chips" id="info-chips"></div>
@@ -5442,8 +5444,7 @@
             <div class="pages">
                 <!-- ── DOWNLOAD ── -->
                 <div class="page on" id="page-dl" role="tabpanel" aria-labelledby="tab-dl">
-                    <!-- Shown only when something IDLR needs is missing (the usual
-                         cause is a security product quarantining the helper). -->
+                    <!-- Shown only when something IDLR needs is missing. -->
                     <!-- IDLR works around a missing optional engine, so that is a
                          notice you can dismiss, not an alarm. The red banner below is
                          reserved for the cases where downloads really will fail. -->
@@ -5455,7 +5456,7 @@
                             <p id="health-detail">Downloads are paused until it starts again.</p>
                         </div>
                         <button class="health-btn" type="button" onclick="retryHealth()">Try again</button>
-                        <button class="health-btn ghost" type="button" onclick="copyHealthFix()" title="Copy the steps to restore IDLR's files">Copy steps</button>
+                        <button class="health-btn ghost" type="button" onclick="copyHealthFix()" title="Copy safe troubleshooting steps">Copy steps</button>
                     </div>
 
                     <div class="dl-hero">
@@ -5580,7 +5581,7 @@
                             <button class="pill outline hist-btn" id="density-btn" type="button" onclick="toggleHistDensity()" title="Switch between roomy and compact rows"><svg class="ico" aria-hidden="true"><use href="#i-slider"/></svg> <span id="density-label">Comfortable</span></button>
                             <button class="pill outline hist-btn" id="open-folder-btn" type="button" onclick="openSaveFolder()" title="Open the download folder"><svg class="ico" aria-hidden="true"><use href="#i-folder-open"/></svg> Folder</button>
                             <button class="pill outline hist-btn" id="refresh-hist-btn" type="button" onclick="loadHist()" title="Refresh history"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Refresh</button>
-                            <button class="pill outline hist-btn danger" id="clear-all-btn" onclick="clearHist()"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Clear All</button>
+                            <button class="pill outline hist-btn danger" id="clear-all-btn" onclick="clearHist()" title="Move all history items to Trash. This is not limited to the current search."><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Move all to Trash</button>
                             <button class="pill outline hist-btn" id="trash-restore-btn" onclick="restoreAllTrash()" style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-rotate"/></svg> Restore All</button>
                             <button class="pill outline hist-btn danger" id="trash-empty-btn" onclick="emptyTrash()" style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"/></svg> Empty Trash</button>
                         </div>
@@ -6406,6 +6407,19 @@
            release" used to be a rule someone had to remember twice per release. */
         const CHANGELOG = [
             {
+                ver: '2.0.15', date: '2026-12-07', items: [
+                    ['sparkles', 'Clearer, consistent tabs', 'The main and History tabs now share a quieter red selection style, and History summaries follow the selected filter and search.'],
+                    ['trash', 'History actions say what they do', 'The bulk action is now labeled Move all to Trash, appears only in Files, and empty states offer a next step or a quick way to clear a search.'],
+                    ['lock', 'More accurate privacy details', 'The Info, Privacy, and Cookies panels now explain what stays local and which download, update, and font requests use the network.'],
+                ],
+            },
+            {
+                ver: '2.0.14', date: '2026-12-07', items: [
+                    ['shield', 'Safer security-alert guidance', 'If a security product flags an IDLR file, the app now says to keep it quarantined, avoid exclusions, and report a suspected false positive instead of bypassing protection.'],
+                    ['info', 'Clearer signing information', 'The release notes now distinguish Tauri updater signatures from optional Windows Authenticode signing.'],
+                ],
+            },
+            {
                 ver: '2.0.13', date: '2026-11-27', items: [
                     ['sparkles', 'Ten more themes', 'Premium, Neon, Matrix, Nord and Dracula join idk, Light, Ocean, Sunset, Forest and Rosegold — all in Settings → Theme, saved on your device. Reset defaults now also puts the theme back to idk.'],
                     ['alert', 'Spotify never shows a raw error', 'When the Spotify engine can’t run, IDLR falls back to a YouTube match instead of dumping a traceback — the download still happens, clean and quiet.'],
@@ -6472,7 +6486,7 @@
                 ver: '2.0.4', date: '2026-11-12', items: [
                     ['window', 'Animated tabs', 'Download/History and the history filters slide their selection highlight between buttons, with hover and press feedback that follows the pointer.'],
                     ['fire', 'Fewer silent failures', 'IDLR opens even when FFmpeg or the download helper is unavailable, and says what is missing instead of sitting on a frozen spinner.'],
-                    ['shield', 'Recovery help', 'If Windows Defender quarantines the helper, a banner explains how to restore it and retry; the keyboard drives the tabs too.'],
+                    ['shield', 'Safer helper troubleshooting', 'If a security product flags the helper, IDLR keeps the window open and explains how to report a suspected false positive without restoring the file or adding an exclusion.'],
                     ['database', 'Your history stays put', 'Simultaneous downloads can no longer overwrite each other\'s rows, and an unreadable history file is kept as history.json.corrupt-… instead of looking empty.'],
                 ],
             },
@@ -6596,9 +6610,8 @@
 
         /* ══ ENGINE HEALTH ══
            IDLR keeps its window open even when the download helper cannot
-           start — a quarantined helper used to take the whole app down, which
-           looked like "the app deleted itself". So say what is missing, offer a
-           retry, and hand over the exact recovery steps. */
+           start — a missing helper used to take the whole app down. Say what is
+           missing, offer a retry, and provide safe troubleshooting details. */
         let _healthDetail = '';
 
         /* One string per problem used to mean "spotdl is missing" and "flask is
@@ -6687,7 +6700,7 @@
 
         /* Everything a bug report needs, in one paste. Without this, "spotdl is
            unavailable" is the whole story and nobody can tell whether it is a
-           missing package, a broken one, or an antivirus eating a DLL. */
+           missing package, a broken one, or a blocked file. */
         function copyDiagnostics() {
             const d = _updaterInfo || {};
             const lines = [
@@ -6780,7 +6793,7 @@
             const extra = (_updaterInfo && Array.isArray(_updaterInfo.problems))
                 ? _updaterInfo.problems.map(p => typeof p === 'string' ? p : [p.title, p.detail, p.reason].filter(Boolean).join(' — ')).join('\n')
                 : '';
-            const text = [_healthDetail, extra].filter(Boolean).join('\n\n') || "IDLR's download helper is missing. Restore it from Windows Security → Virus & threat protection → Protection history, then reinstall IDLR into your own user folder.";
+            const text = [_healthDetail, extra].filter(Boolean).join('\n\n') || "IDLR's download helper is missing. Reinstall IDLR from its official GitHub release. If security software flagged the helper, keep it quarantined; do not restore it or add an antivirus exclusion. Report a suspected false positive to the security vendor.";
             try {
                 navigator.clipboard.writeText(text).then(
                     () => toast('Recovery steps copied ✓', 'ok'),
@@ -8122,18 +8135,38 @@
             set('cnt-fav', _histItems.filter(i => !isTrashed(i) && i.starred).length);
             set('cnt-recent', _histItems.filter(i => !isTrashed(i) && isRecentItem(i)).length);
             set('cnt-trash', _histItems.filter(i => isTrashed(i)).length);
-            /* The header used to say "Your downloads, favorites, and saved items —
-               all in one place" forever. It now says how many there are and how much
-               they weigh, which is the one number the page could not get at before
-               the rows carried a size. */
             const sum = document.getElementById('hist-summary');
             if (!sum) return;
-            const live = _histItems.filter(i => !isTrashed(i));
-            const bytes = live.reduce((a, i) => a + (Number(i.bytes) || 0), 0);
-            const known = live.filter(i => Number(i.bytes) > 0).length;
-            sum.textContent = live.length
-                ? `${live.length} download${live.length === 1 ? '' : 's'} · ${fmtBytes(bytes) || 'size unknown'}${known < live.length ? ` · ${live.length - known} without a recorded size` : ''}`
-                : 'Nothing downloaded yet on this account.';
+            const visible = getFilteredItems();
+            const labels = {
+                files: ['download', 'downloads', 'Files'],
+                fav: ['favorite', 'favorites', 'Favorites'],
+                recent: ['recent download', 'recent downloads', 'Recent'],
+                trash: ['item in Trash', 'items in Trash', 'Trash'],
+            };
+            const [singular, plural, scope] = labels[_histTab] || labels.files;
+            const queryInput = document.getElementById('hist-search');
+            const query = queryInput ? queryInput.value.trim() : '';
+            if (!visible.length) {
+                sum.textContent = query
+                    ? `No matches for "${query}" in ${scope}.`
+                    : ({
+                        files: 'Nothing downloaded yet on this account.',
+                        fav: 'No favorites yet.',
+                        recent: 'No downloads in the last 7 days.',
+                        trash: 'Trash is empty.',
+                    }[_histTab] || 'Nothing to show.');
+                return;
+            }
+            const visibleBytes = visible.reduce((a, i) => a + (Number(i.bytes) || 0), 0);
+            const visibleKnown = visible.filter(i => Number(i.bytes) > 0).length;
+            const count = visible.length;
+            const countLabel = query
+                ? `${count} result${count === 1 ? '' : 's'} in ${scope} for "${query}"`
+                : `${count} ${count === 1 ? singular : plural}`;
+            const sizeLabel = visibleKnown ? fmtBytes(visibleBytes) : 'size unknown';
+            const missingSize = visibleKnown < count ? ` · ${count - visibleKnown} without a recorded size` : '';
+            sum.textContent = `${countLabel} · ${sizeLabel}${missingSize}`;
         }
 
         function setHistTab(t) {
@@ -8151,7 +8184,7 @@
             const inTrash = t === 'trash';
             const show = (id, v) => { const el = document.getElementById(id); if (el) el.style.display = v ? '' : 'none'; };
             show('select-toggle-btn', !inTrash);
-            show('clear-all-btn', !inTrash);
+            show('clear-all-btn', t === 'files');
             show('trash-restore-btn', inTrash);
             show('trash-empty-btn', inTrash);
             const bar = document.getElementById('hist-bulk-bar');
@@ -8334,9 +8367,15 @@
                     recent: ['clock', 'Nothing in the last 7 days.<br>New downloads will show up here.'],
                     trash: ['trash', 'Trash is empty.<br>Deleted rows land here and can be restored.'],
                 }[inTrash ? 'trash' : _histTab] || ['search', 'No results found.<br>Try a different search.'];
-                const [icoName, txt] = _searchQuery ? ['search', 'No results found.<br>Try a different search.'] : emptyFor;
+                const searching = Boolean(_searchQuery);
+                const [icoName, txt] = searching ? ['search', 'No results found.<br>Try a different search.'] : emptyFor;
+                const action = searching
+                    ? '<button type="button" class="pill outline" onclick="clearSearch()">Clear search</button>'
+                    : _histTab === 'files' || _histTab === 'recent'
+                        ? `<button type="button" class="pill outline" onclick="gotoTab('dl')">Go to Download</button>`
+                        : '';
                 el.innerHTML =
-                    `<div class="empty-state"><div class="empty-ico">${icon(icoName, 'ico-xl')}</div><p>${txt}</p></div>`;
+                    `<div class="empty-state"><div class="empty-ico">${icon(icoName, 'ico-xl')}</div><p>${txt}</p>${action}</div>`;
                 return;
             }
             el.innerHTML = '';

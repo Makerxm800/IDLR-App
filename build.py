@@ -1,16 +1,10 @@
 """Build IDLR desktop binaries for the current operating system.
 
-Two things matter a lot here, because they are what makes Windows Defender
-(or SmartScreen) quarantine a fresh install and leave the app "deleted itself":
-
-1. Runtime self-extraction. A PyInstaller onefile binary unpacks itself into a
-   random %TEMP% folder and runs the result, which is the single most reliable
-   way to look like malware to an antivirus. So we pre-place everything that
-   would otherwise be created at runtime — including FFmpeg — inside the bundle.
-   The app then never writes or downloads an .exe during a session.
-2. Metadata. A signed, versioned, description-carrying PE file is judged far
-   more leniently than a nameless one. We always embed version info, and sign
-   both the workers and the installer when IDLR_SIGN_THUMBPRINT is configured.
+The media helpers are bundled with the app, and shared FFmpeg files are staged
+once beside them to avoid duplicating large binaries. Windows builds include
+version metadata; Authenticode signing is optional and requires a configured
+certificate. Neither packaging nor signing guarantees that security products
+will accept a build, so flagged files must not be whitelisted.
 """
 
 import ctypes
@@ -115,8 +109,7 @@ def sign_windows(paths):
     """Authenticode-sign built binaries when a certificate is configured.
 
     Set IDLR_SIGN_THUMBPRINT (and optionally IDLR_SIGN_TIMESTAMP_URL) to use the
-    Windows signtool that ships with the SDK. Unsigned builds still work, but a
-    signed installer is the only real cure for SmartScreen reputation warnings.
+    Windows signtool that ships with the SDK. Unsigned builds still work.
     """
     thumbprint = os.environ.get("IDLR_SIGN_THUMBPRINT", "").strip()
     if not IS_WINDOWS or not thumbprint:
@@ -139,11 +132,10 @@ def sign_windows(paths):
 
 
 def fetch_ffmpeg_for_bundling():
-    """Make static-ffmpeg download FFmpeg NOW, so PyInstaller bundles it.
+    """Make static-ffmpeg download FFmpeg before packaging.
 
-    If we do not, the installed app has to fetch FFmpeg itself on someone's
-    first download — into a folder that may be read-only, on a network that may
-    be blocked, and looking to antivirus like a dropper pulling in a binary.
+    Otherwise the installed app would need to fetch FFmpeg on first use, which
+    can fail on a restricted network or in a read-only install location.
     """
     try:
         import static_ffmpeg
@@ -169,13 +161,9 @@ def ffmpeg_staging_dir():
 def stage_ffmpeg_for_bundling():
     """Copy the FFmpeg binaries into `dist/ffmpeg/` so they ship *once*.
 
-    Until now every helper embedded its own copy: `--collect-all static_ffmpeg`
-    pulled `static_ffmpeg/bin/<platform>/ffmpeg.exe` (~80 MB) plus ffprobe into
-    the worker AND into the spotdl helper, which is most of why the Windows
-    installer is 235 MB and the Linux AppImage 494 MB. With --onefile that also
-    meant every launch re-extracted ~160 MB into %TEMP% before doing anything —
-    the single biggest reason IDLR feels slow to open, and the behaviour
-    antivirus likes to read as a dropper unpacking binaries.
+    Staging FFmpeg once avoids embedding a separate copy in each helper and
+    keeps the installer smaller. The files are installed beside the helpers
+    and can be found by app.py without a runtime download.
 
     tauri.conf.json maps `../dist/ffmpeg/*` to `binaries/ffmpeg/`, so the files
     land next to the helpers in the install folder, are written once by the
@@ -217,9 +205,8 @@ def run_pyinstaller(name, script):
         "PyInstaller",
         "--noconfirm",
         "--clean",
-        # Onefile + a random %TEMP% extraction is the top cause of Defender
-        # deleting an IDLR install. --noupx keeps the PE unpacked and scannable,
-        # and the version resource below describes what the file actually is.
+        # Keep a single-file worker and avoid an additional UPX compression
+        # layer; the version resource below identifies the product and version.
         "--noupx",
         "--onefile",
         "--name",
@@ -242,11 +229,9 @@ def run_pyinstaller(name, script):
         "--collect-all",
         "ytmusicapi",
     ]
-    # --collect-all drags in each package's optional extras, and PyInstaller's
-    # hooks happily add GUI/plotting/test stacks that a headless downloader
-    # never imports. With --onefile, every byte of that is unpacked into
-    # %TEMP% on every launch (and scanned by antivirus), so excluding them is
-    # both a startup win and a smaller, more boring PE.
+    # --collect-all can include optional GUI, plotting, and test dependencies
+    # that a headless downloader never imports. Excluding them reduces package
+    # size and startup work.
     for module in BUNDLE_EXCLUDES:
         command += ["--exclude-module", module]
     if IS_WINDOWS:
