@@ -15,9 +15,23 @@
 
 ---
 
-![The IDLR desktop app — sidebar navigation, live progress, everything on your PC](docs/assets/app-overview.svg)
+<p align="center"><img src="docs/screenshots/hero.png" alt="IDLR App v2.1.0 — paste a link, get the file" width="640"></p>
 
 **Two views, one app.** The installed app is a native window with a sidebar: Download and History on top, Notifications, Info & help, Settings and your account below. If you prefer a browser, open **Settings → System → Browser URL → Open** — same accounts, same history, same downloads, responsive layout. It never opens by itself.
+
+## 📸 Screenshots
+
+**Download** — paste a link, pick mode/quality/format, done.
+
+![IDLR Download tab](docs/screenshots/download.png)
+
+**History** — search, star, re-download, show in folder, trash & restore.
+
+![IDLR History tab](docs/screenshots/history.png)
+
+**Settings** — 11 themes and switches that take effect the moment you flip them.
+
+![IDLR Settings with themes and toggles](docs/screenshots/settings.png)
 
 ---
 
