@@ -2719,7 +2719,8 @@
         .empty-state {
             text-align: center;
             padding: 64px 20px;
-            color: var(--fg3)
+            color: var(--fg3);
+            display: flex; flex-direction: column; align-items: center; gap: 18px;
         }
         .empty-ico {
             font-size: 48px;
@@ -4907,6 +4908,78 @@
         .dd-option .ico { vertical-align: -0.16em; }
         .dl-btn .ico, .cancel-btn .ico { vertical-align: -0.14em; }
         .now-thumb .ico { font-size: 22px; opacity: .55; }
+
+        /* ══ v2.1 remake: tabs, toggles, buttons, lower sections ══
+           One design layer over the existing controls: same IDs, same
+           handlers, same themes (every colour below is a theme variable).
+           Motion rides the shared --ef curve and is collapsed wholesale by
+           Calm Motion / prefers-reduced-motion further up the sheet. */
+        .topnav {
+            gap: 4px; padding: 5px;
+            background: var(--s3); border-color: var(--bdr2);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 10px 28px rgba(0,0,0,.18);
+        }
+        .nav-btn { padding: 9px 20px; font-size: 12.5px; border-radius: 999px; }
+        .nav-btn .ico { transition: transform .3s var(--ef); }
+        .nav-btn:hover .ico { transform: translateY(-1px) scale(1.12); }
+        .nav-btn.active { color: var(--fg); text-shadow: none; }
+        .nav-btn.active .ico { color: var(--red); }
+        .tab-indicator, .hist-indicator {
+            background: linear-gradient(135deg, var(--redsoft), var(--redglow));
+            border: 1px solid var(--redglow);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 18px var(--redglow);
+        }
+        body.desktop-shell .nav-btn { border-radius: 14px; padding: 11px 14px; }
+        body.desktop-shell .nav-btn.active { background: var(--redsoft); }
+        .hist-tabs { border-radius: 18px; padding: 6px; gap: 6px; }
+        .hist-tab { min-height: 44px; border-radius: 13px; font-size: 12.5px; }
+        .hist-tab .ico { transition: transform .3s var(--ef); }
+        .hist-tab:hover .ico { transform: scale(1.15); }
+        .hist-tab.active .ico { color: var(--red); }
+        /* Toggles: bigger target, unmistakable state. The knob carries a
+           check when on and the track fills with the theme accent, so state
+           reads at a glance in every theme — not just by knob position. */
+        .toggle-switch { width: 54px; height: 30px; background: var(--s4); border-color: var(--bdr2); }
+        .toggle-knob {
+            top: 3px; left: 3px; width: 22px; height: 22px;
+            display: grid; place-items: center;
+            font: 700 11px/1 'DM Sans', sans-serif; color: transparent;
+        }
+        .toggle-knob::before { content: "✓"; transition: color .2s var(--ef), transform .3s var(--ef); transform: scale(.4); }
+        .toggle-switch.on {
+            background: linear-gradient(135deg, var(--red), var(--red2));
+            border-color: transparent;
+            box-shadow: 0 6px 18px var(--redglow), inset 0 1px 0 rgba(255,255,255,.25);
+        }
+        .toggle-switch.on .toggle-knob { transform: translateX(24px); color: var(--red); }
+        .toggle-switch.on .toggle-knob::before { transform: scale(1); }
+        :is(.toggle-switch:active, .setting-row:active) .toggle-knob { transform: scaleX(1.18); }
+        :is(.toggle-switch:active, .setting-row:active) .toggle-switch.on .toggle-knob,
+        .toggle-switch.on:active .toggle-knob { transform: translateX(24px) scaleX(1.18); }
+        .setting-row { border-radius: 18px; transition: transform .25s var(--ef), border-color .25s var(--ef), background-color .25s var(--ef); }
+        .setting-row:hover { transform: translateY(-1px); border-color: var(--bdr2); }
+        .setting-row.is-on { border-color: var(--redglow); }
+        .settings-section-label { letter-spacing: .14em; }
+        /* Buttons everywhere answer the same way */
+        .btn-red, .pill, .btn-guest, .dd-trigger, .hbtn, .info-link, .pop-action, .notif-filter {
+            transition: transform .2s var(--ef), box-shadow .25s var(--ef),
+                        background-color .22s var(--ef), border-color .22s var(--ef), color .22s var(--ef);
+        }
+        .btn-red:hover { transform: translateY(-1px); box-shadow: 0 12px 30px var(--redglow); }
+        .btn-red:active, .pill:active, .btn-guest:active { transform: scale(.97); }
+        .pill:hover, .info-link:hover, .pop-action:hover { transform: translateY(-1px); }
+        /* Lower sections: rail foot, popover foot, modal foot, page footer */
+        body.desktop-shell .topbar > div:last-child { gap: 4px; padding-top: 14px; border-top: 1px solid var(--bdr); }
+        body.desktop-shell .settings-trigger, body.desktop-shell .chip-btn { border-radius: 14px; }
+        body.desktop-shell .settings-trigger:hover, body.desktop-shell .user-chip:hover .chip-btn { background: var(--s3); }
+        .notif-foot, .whatsnew-foot { border-top: 1px solid var(--bdr); padding-top: 12px; }
+        .footer-bar { backdrop-filter: blur(18px) saturate(160%); }
+        .page.on { animation: idlr-page-in .38s var(--ef); }
+        @keyframes idlr-page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) {
+            .page.on { animation: none; }
+            .nav-btn .ico, .hist-tab .ico, .setting-row, .btn-red, .pill { transition: none; }
+        }
     </style>
     <script>
         (() => {
@@ -5903,11 +5976,7 @@
                         <div class="setting-row-ico" style="background:rgba(168,85,247,.1);color:#a855f7"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></div>
                         <div class="setting-row-text">
                             <div class="setting-row-title">Account Password</div>
-                            <div class="setting-row-sub">Reveal or hide your saved password</div>
-                        </div>
-                        <div class="setting-row-right">
-                            <input type="password" id="password-input" value="••••••••" readonly style="width:110px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--fg);font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border-radius:8px;text-align:center"/>
-                            <button type="button" class="setting-info" id="password-toggle" onclick="togglePassword()" aria-label="Show/hide password" title="Show/hide password"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
+                            <div class="setting-row-sub">IDLR never stores your password, so there is nothing here to reveal</div>
                         </div>
                     </div>
                     <div class="setting-row setting-row-danger" id="delete-account-setting" onclick="confirmDeleteAccount()">
@@ -6394,6 +6463,9 @@
 
         function maybeOpenWhatsNew() {
             if (_whatsNewChecked || !_appVersion) return;
+            // Not over the sign-in screen: release notes are for someone who
+            // is in the app. launch() calls this again once they are.
+            if (!document.getElementById('main-app')?.classList.contains('on')) return;
             _whatsNewChecked = true;
             try {
                 if (!localStorage.getItem(whatsNewKey())) setTimeout(openWhatsNew, 800);
@@ -6406,6 +6478,13 @@
            the shipped version has no entry — "a visible What's-New entry for every
            release" used to be a rule someone had to remember twice per release. */
         const CHANGELOG = [
+            {
+                ver: '2.1.0', date: '2026-12-19', items: [
+                    ['sparkles', 'Tabs and toggles, remade', 'Download/History, the History filters and every settings switch were rebuilt as one set: bigger switches that show their state at a glance, sliding tab selection, and smoother motion everywhere — Calm Motion still calms it all.'],
+                    ['folder-open', 'Windows portable build', 'A no-install portable zip joins the Windows installer: unzip anywhere, run it, and your data travels in the IDLR-Data folder beside the exe. Portable updates are manual and say so.'],
+                    ['check-circle', 'Things that did not make sense, fixed', 'The fake password reveal is gone (IDLR never stored it), Reset defaults says what it actually resets, What\'s New waits until you are in the app, and the Linux .deb that was built but never published now ships.'],
+                ],
+            },
             {
                 ver: '2.0.15', date: '2026-12-07', items: [
                     ['sparkles', 'Clearer, consistent tabs', 'The main and History tabs now share a quieter red selection style, and History summaries follow the selected filter and search.'],
@@ -7475,6 +7554,7 @@
             setTimeout(() => updateTabIndicator('dl'), 50);
             setTimeout(() => { try { checkEngineHealth(); } catch (e) {} }, 800);
             loadInfo();
+            maybeOpenWhatsNew();
             hideLoading();
             if (!isRestore) {
                 // Greet + notify ONLY on a fresh sign-in — never on refresh.
@@ -8358,6 +8438,16 @@
             const el = document.getElementById('hist-list');
             if (!el) return;
             updateHistCounts();
+            // Bulk actions only when there is something to act on: "Move all
+            // to Trash" over an empty history (or Restore over an empty
+            // Trash) is a button that cannot do what it says.
+            const live = _histItems.filter(i => !isTrashed(i)).length;
+            const trashed = _histItems.length - live;
+            const showBtn = (id, v) => { const b = document.getElementById(id); if (b) b.style.display = v ? '' : 'none'; };
+            showBtn('clear-all-btn', _histTab === 'files' && live > 0);
+            showBtn('select-toggle-btn', _histTab !== 'trash' && live > 0);
+            showBtn('trash-restore-btn', _histTab === 'trash' && trashed > 0);
+            showBtn('trash-empty-btn', _histTab === 'trash' && trashed > 0);
             const items = getFilteredItems();
             const inTrash = _histTab === 'trash';
             if (!items.length) {
@@ -9026,27 +9116,6 @@
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSetting(key); }
         }
 
-        /* ══ PASSWORD SHOW/HIDE ══ */
-        let _passwordShown = false;
-        function togglePassword() {
-            const inp = document.getElementById('password-input');
-            const btn = document.getElementById('password-toggle');
-            const svg = btn.querySelector('use');
-            if (!_passwordShown) {
-                inp.type = 'text';
-                inp.value = 'Hunter2';
-                _passwordShown = true;
-                if (svg) svg.setAttribute('href', '#i-eye');
-                btn.classList.add('revealed');
-            } else {
-                inp.type = 'password';
-                inp.value = '••••••••';
-                _passwordShown = false;
-                if (svg) svg.setAttribute('href', '#i-eye-off');
-                btn.classList.remove('revealed');
-            }
-        }
-
         /* Every row had a one-line sub-text and nothing else, so "ON — options
            auto-set on paste" was the whole explanation of a switch that changes
            what gets downloaded. ⓘ opens the longer version in place — a row that
@@ -9098,7 +9167,7 @@
             renderSettingRows();
             applySettingsEffects();
             toast('Settings restored to defaults', 'ok', {
-                detail: 'Your download folder, account and theme are back to default.',
+                detail: 'Switches and theme are back to default. Your download folder and account were not touched.',
             });
         }
 
@@ -9171,7 +9240,11 @@
                 const saved = localStorage.getItem('idlr_settings');
                 if (saved) {
                     const parsed = JSON.parse(saved);
-                    Object.assign(_settingsState, parsed);
+                    // Only known switches, only real booleans: a hand-edited or
+                    // half-written save must not turn "false" (string) into ON.
+                    Object.keys(SETTINGS_DEFAULTS).forEach(k => {
+                        if (typeof parsed[k] === 'boolean') _settingsState[k] = parsed[k];
+                    });
                 }
             } catch (e) {}
             renderSettingRows();
@@ -9185,6 +9258,9 @@
             const sub = document.getElementById('app-update-sub');
             if (!row) return;
             const canUpdate = Boolean(window.__TAURI__?.core?.invoke || info?.network);
+            if (info?.portable && sub) {
+                sub.textContent = 'Portable build — updates are manual: download the new portable zip';
+            }
             row.classList.toggle('app-update-disabled', !canUpdate);
             row.setAttribute('aria-disabled', String(!canUpdate));
             row.title = canUpdate
@@ -9242,6 +9318,11 @@
                 if (title) title.textContent = `IDLR ${update.version} is available`;
                 if (sub) sub.textContent = update.notes || 'A signed desktop update is ready to install';
                 addNotification(`IDLR ${update.version} is available.`, 'update');
+                if (_updaterInfo?.portable) {
+                    if (sub) sub.textContent = 'Portable build — download the new IDLR-App-Portable.zip from the releases page and replace this folder (keep IDLR-Data)';
+                    toast(`IDLR ${update.version} is available as a portable zip — portable updates are manual.`, 'info');
+                    return;
+                }
                 if (!confirm(`IDLR ${update.version} is available. Download and install it now?${update.notes ? `\n\n${update.notes}` : ''}`)) {
                     return;
                 }

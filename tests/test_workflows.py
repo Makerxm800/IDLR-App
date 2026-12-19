@@ -120,5 +120,19 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn('test -n "$installer"', RELEASE)
 
 
+    def test_deb_and_portable_are_published_not_just_built(self):
+        """The .deb was built and uploaded as an artifact but never copied
+        into release-publish, so it never reached a release."""
+        self.assertIn("-name '*.deb'", RELEASE)
+        self.assertIn("-name 'IDLR-App-Portable.zip'", RELEASE)
+        self.assertIn("bundle/portable/IDLR-App-Portable.zip", RELEASE)
+
+    def test_release_notes_are_written_not_generated(self):
+        self.assertIn("generate_release_notes: false", RELEASE)
+        self.assertIn("body_path: RELEASE_NOTES.md", RELEASE)
+        notes = (ROOT / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        self.assertNotIn("@Makerxm800", notes)
+
+
 if __name__ == "__main__":
     unittest.main()

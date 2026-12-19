@@ -18,7 +18,7 @@ use std::{
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::UpdaterExt;
 
-const APP_VERSION: &str = "2.0.15";
+const APP_VERSION: &str = "2.1.0";
 const MAX_HTTP_HEADER_BYTES: usize = 16 * 1024;
 const MAX_HTTP_BODY_BYTES: usize = 1024 * 1024;
 static TEMP_FILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -113,6 +113,14 @@ impl Worker {
                 ));
             }
             command = Command::new(worker);
+        }
+        // The worker (app.py) must agree with the shell about where accounts
+        // and history live, portable folder included.
+        if let Ok(data_dir) = app_data_dir() {
+            command.env("IDLR_DATA_DIR", &data_dir);
+        }
+        if is_portable() {
+            command.env("IDLR_PORTABLE", "1");
         }
         command
             .stdin(Stdio::piped())
@@ -301,7 +309,31 @@ impl WorkerSlot {
     }
 }
 
+/// The portable Windows zip carries this marker beside the exe. Its presence
+/// is the whole detection: no registry, no installer record to disagree with.
+const PORTABLE_MARKER: &str = "IDLR-portable.txt";
+
+fn portable_dir() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?.to_path_buf();
+    dir.join(PORTABLE_MARKER).is_file().then_some(dir)
+}
+
+fn is_portable() -> bool {
+    portable_dir().is_some()
+}
+
 fn app_data_dir() -> Result<PathBuf, String> {
+    // Portable: data travels with the folder (IDLR-Data beside the exe). If
+    // that spot is not writable (read-only media, Program Files), fall back
+    // to the profile folder instead of refusing to open.
+    if let Some(dir) = portable_dir() {
+        let path = dir.join("IDLR-Data");
+        if fs::create_dir_all(&path).is_ok() {
+            return Ok(path);
+        }
+        log::warn!("Portable data folder is not writable; using the profile folder.");
+    }
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .ok_or("Could not find the current user's home directory.")?;
@@ -1596,6 +1628,15 @@ async fn check_app_update_for_app(app: &AppHandle) -> Result<AppUpdateStatus, St
 }
 
 async fn install_app_update_for_app(app: &AppHandle) -> Result<String, String> {
+    if is_portable() {
+        // The signed updater installs the NSIS build; letting it run here
+        // would silently turn a portable copy into an installed one and
+        // strand the portable folder. Portable updates are manual, honestly.
+        return Err(
+            "This is the portable build, so updates are manual: download the new              IDLR-App-Portable.zip from the IDLR releases page and replace this              folder (keep your IDLR-Data folder)."
+                .to_string(),
+        );
+    }
     let update = app
         .updater()
         .map_err(|error| format!("Could not configure the IDLR updater: {error}"))?

@@ -7,11 +7,11 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![yt‑dlp](https://img.shields.io/badge/yt--dlp-latest-orange)
 
-> **Current version: v2.0.15** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
+> **Current version: v2.1.0** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
 
-### 📥 [Download for Windows](https://github.com/Makerxm800/IDLR-App/releases/latest/download/IDLR-App-Setup.exe) · [All platforms (Linux · macOS)](https://github.com/Makerxm800/IDLR-App/releases/latest)
+### 📥 [Download for Windows](https://github.com/Makerxm800/IDLR-App/releases/latest/download/IDLR-App-Setup.exe) · [Windows portable (zip, no install)](https://github.com/Makerxm800/IDLR-App/releases/latest/download/IDLR-App-Portable.zip) · [All platforms (Linux · macOS)](https://github.com/Makerxm800/IDLR-App/releases/latest)
 
-*Windows: 64-bit Intel/AMD (ARM laptops work via x64 emulation; no 32-bit build). Linux: AppImage + .deb. macOS: DMG (right-click → **Open** the first time — builds are not Apple-notarized).*
+*Windows: 64-bit Intel/AMD (ARM laptops work via x64 emulation; no 32-bit build) — installer, or the portable zip: unzip anywhere and run it, data travels in the `IDLR-Data` folder beside the exe, updates are manual. Linux: AppImage + .deb. macOS: DMG (right-click → **Open** the first time — builds are not Apple-notarized).*
 
 ---
 
@@ -93,7 +93,7 @@ npm run tauri -- dev          # native app in dev mode
 python app.py --browser       # or just the browser UI + Flask API
 ```
 
-**Test:** `python -m unittest discover -s tests` (130 tests; also runs on every PR, on all three OSes).
+**Test:** `python -m unittest discover -s tests` (140 tests; also runs on every PR, on all three OSes).
 
 **Release:** `python scripts/set_version.py X.Y.Z`, add the What's New entry in `index.html` and a changelog entry below, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The release workflow tests, builds Windows/Linux/macOS installers, and publishes updater artifacts signed with the Tauri updater key. Windows Authenticode signing is optional and requires a separately configured certificate. `python scripts/set_version.py --check` verifies all seven version files agree.
 
@@ -120,6 +120,12 @@ python app.py --browser       # or just the browser UI + Flask API
 ---
 
 ## 📜 Changelog
+
+### v2.1.0 — remade tabs & toggles, Windows portable
+
+- **Tabs and toggles, remade** — Download/History, the History filters and every settings switch rebuilt as one set: bigger switches that show their state at a glance, sliding tab selection, smoother buttons and lower sections, Calm Motion respected.
+- **Windows portable build** — a no-install zip beside the installer; data travels in `IDLR-Data` next to the exe and portable updates are manual, honestly labelled.
+- **Things that didn't make sense, fixed** — the fake password reveal is gone (IDLR never stored it), Reset defaults says what it actually resets, What's New waits until you're in the app, saved settings are validated, and the Linux .deb that was built but never published now ships.
 
 ### v2.0.15 — clearer History and privacy details
 
@@ -170,6 +176,6 @@ python app.py --browser       # or just the browser UI + Flask API
 
 ---
 
-**100% local.** Accounts, history and settings live in `~/.idlr_app/` on your machine. The only network traffic is the download request to the source site — plus update checks, if you ask for them.
+**Your data stays local.** Accounts, history and settings live in `~/.idlr_app/` on your machine (or `IDLR-Data` beside the exe in the portable build). Network traffic is the download request to the source site, update checks, and remote fonts — nothing else phones home.
 
 **License:** MIT

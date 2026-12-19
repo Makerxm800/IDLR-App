@@ -692,3 +692,14 @@ class RailAndLaunchTests(PaintAndGeometryTests):
         self.assertIn('api_request_for_state(&state, "GET", "/api/info", Value::Null)', rust)
         self.assertNotIn("warmup.unwrap()", rust,
                          "a warmup must never be able to take the app down with it")
+
+    def test_no_fake_password_reveal(self):
+        """Settings used to 'reveal' a hard-coded joke password. IDLR never
+        stores the password, so the row must say that instead."""
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertNotIn("Hunter2", html)
+        self.assertIn("never stores your password", html)
+
+    def test_whats_new_waits_until_the_app_is_open(self):
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("main-app')?.classList.contains('on')", html)

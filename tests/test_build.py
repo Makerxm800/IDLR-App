@@ -10,6 +10,7 @@ import os
 import shutil
 import sys
 import tempfile
+import zipfile
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -222,6 +223,44 @@ class SharedFFmpegBundlingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with unittest.mock.patch.object(idlr, "IS_FROZEN", False):
                 self.assertEqual(idlr._shipped_ffmpeg_dir(str(Path(tmp) / "python")), "")
+
+
+class WindowsPortableTests(unittest.TestCase):
+    def _stage(self, tmp):
+        release, dist, frontend = Path(tmp)/"release", Path(tmp)/"dist", Path(tmp)/"frontend-dist"
+        (dist/"ffmpeg").mkdir(parents=True); release.mkdir(); frontend.mkdir()
+        (release/"IDLR App.exe").write_bytes(b"exe")
+        for name in ("idlr-worker.exe", "IDLR-spotdl.exe"):
+            (dist/name).write_bytes(b"helper")
+        for name in ("ffmpeg.exe", "ffprobe.exe"):
+            (dist/"ffmpeg"/name).write_bytes(b"ff")
+        (frontend/"index.html").write_text("<html></html>")
+        (frontend/"favicon.svg").write_text("<svg/>")
+        return release, dist, frontend
+
+    def test_portable_zip_has_the_whole_app_and_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            release, dist, frontend = self._stage(tmp)
+            archive = build.make_windows_portable(release, dist, frontend, Path(tmp)/"out")
+            names = set(zipfile.ZipFile(archive).namelist())
+        self.assertEqual(names, {
+            "IDLR-App-Portable/IDLR App.exe",
+            "IDLR-App-Portable/binaries/idlr-worker.exe",
+            "IDLR-App-Portable/binaries/IDLR-spotdl.exe",
+            "IDLR-App-Portable/binaries/ffmpeg/ffmpeg.exe",
+            "IDLR-App-Portable/binaries/ffmpeg/ffprobe.exe",
+            "IDLR-App-Portable/browser-ui/index.html",
+            "IDLR-App-Portable/browser-ui/favicon.svg",
+            "IDLR-App-Portable/IDLR-portable.txt",
+            "IDLR-App-Portable/README-PORTABLE.txt",
+        })
+
+    def test_portable_zip_refuses_a_missing_helper(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            release, dist, frontend = self._stage(tmp)
+            (dist/"IDLR-spotdl.exe").unlink()
+            with self.assertRaises(FileNotFoundError):
+                build.make_windows_portable(release, dist, frontend, Path(tmp)/"out")
 
 
 if __name__ == "__main__":

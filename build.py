@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 
@@ -250,6 +251,75 @@ def windows_short_path(path):
         raise RuntimeError(f"Could not resolve a cmd-safe path for {path}.")
     return buffer.value
 
+PORTABLE_MARKER = "IDLR-portable.txt"
+PORTABLE_README = """IDLR App — portable build
+=========================
+
+No installation needed: unzip this folder anywhere and run "IDLR App.exe".
+
+Keep the whole folder together — the binaries/ and browser-ui/ folders next
+to the exe are part of the app (download helpers, FFmpeg, interface).
+
+Your account, history and settings are stored in the IDLR-Data folder beside
+the exe, so the whole thing travels with the folder. If that location is not
+writable, IDLR falls back to the usual .idlr_app folder in your user profile
+and says so in Settings.
+
+Portable builds update manually: download the new portable zip from the
+IDLR releases page and replace this folder (keep your IDLR-Data folder).
+The in-app updater belongs to the installed build and will not overwrite a
+portable copy.
+
+If security software flags a file, keep it quarantined; do not restore it or
+add an antivirus exclusion. See the safe-alert guidance in the repository.
+"""
+
+
+def make_windows_portable(release_dir, dist_dir, frontend_dir, out_dir):
+    """Zip the built Windows app as a no-install portable folder.
+
+    The layout mirrors what the installed app already expects beside its exe
+    (Tauri's resource dir is the exe folder on Windows): the exe, binaries/
+    with both helpers and the shared FFmpeg, and browser-ui/. A marker file
+    tells the shell this copy is portable, so data lives beside the exe and
+    updates stay manual instead of the installer updater overwriting it.
+    Missing pieces are a build error, never a silently broken zip.
+    """
+    release_dir, dist_dir = Path(release_dir), Path(dist_dir)
+    frontend_dir, out_dir = Path(frontend_dir), Path(out_dir)
+    exe = next((release_dir / name for name in ("IDLR App.exe", "idlr.exe")
+                if (release_dir / name).is_file()), None)
+    if exe is None:
+        raise FileNotFoundError(
+            f"Windows portable: no IDLR exe in {release_dir} — build the Tauri app first.")
+    members = [(exe, exe.name)]
+    for helper in ("idlr-worker.exe", "IDLR-spotdl.exe"):
+        source = dist_dir / helper
+        if not source.is_file():
+            raise FileNotFoundError(f"Windows portable: helper {helper} missing from {dist_dir}.")
+        members.append((source, f"binaries/{helper}"))
+    ffmpeg_dir = dist_dir / "ffmpeg"
+    if ffmpeg_dir.is_dir():
+        for tool in sorted(ffmpeg_dir.iterdir()):
+            if tool.is_file():
+                members.append((tool, f"binaries/ffmpeg/{tool.name}"))
+    for asset in ("index.html", "favicon.svg"):
+        source = frontend_dir / asset
+        if not source.is_file():
+            raise FileNotFoundError(f"Windows portable: {asset} missing from {frontend_dir}.")
+        members.append((source, f"browser-ui/{asset}"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    archive = out_dir / "IDLR-App-Portable.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+        for source, arcname in members:
+            bundle.write(source, f"IDLR-App-Portable/{arcname}")
+        bundle.writestr(f"IDLR-App-Portable/{PORTABLE_MARKER}",
+                        "This marker tells IDLR it is running as a portable build.\n")
+        bundle.writestr("IDLR-App-Portable/README-PORTABLE.txt", PORTABLE_README)
+    print(f"IDLR: Windows portable ready: {archive} "
+          f"({archive.stat().st_size / 1048576:.1f} MB, {len(members) + 2} files)")
+    return archive
+
 
 def main():
     DIST.mkdir(exist_ok=True)
@@ -305,6 +375,10 @@ def main():
 
     if IS_WINDOWS:
         sign_windows(sorted(ROOT.glob("src-tauri/target/release/bundle/nsis/*-setup.exe")))
+        release_dir = ROOT / "src-tauri" / "target" / "release"
+        sign_windows([release_dir / "IDLR App.exe", release_dir / "idlr.exe"])
+        make_windows_portable(release_dir, DIST, ROOT / "frontend-dist",
+                              release_dir / "bundle" / "portable")
 
     print(f"IDLR native desktop build complete: {ROOT / 'src-tauri' / 'target' / 'release'}")
 

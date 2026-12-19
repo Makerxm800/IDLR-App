@@ -9,8 +9,15 @@ import io
 import importlib.util
 from pathlib import Path
 
-APP_VERSION = "2.0.15"
-APP_DIR = os.path.join(os.path.expanduser("~"), ".idlr_app")
+APP_VERSION = "2.1.0"
+# The portable Windows build keeps its data beside the exe: the shell passes
+# that folder in IDLR_DATA_DIR (and IDLR_PORTABLE=1) when it starts the
+# worker. Only an absolute path is honoured, so a stray relative value can
+# never scatter accounts/history into whatever folder IDLR was launched from.
+_env_data_dir = os.environ.get("IDLR_DATA_DIR", "").strip()
+APP_DIR = (_env_data_dir if os.path.isabs(_env_data_dir)
+           else os.path.join(os.path.expanduser("~"), ".idlr_app"))
+PORTABLE = os.environ.get("IDLR_PORTABLE") == "1"
 os.makedirs(APP_DIR, exist_ok=True)
 _YTDLP_UPDATE_STATE = os.path.join(APP_DIR, "ytdlp-update.json")
 _YTDLP_UPDATE_PACKAGES = os.path.join(APP_DIR, "packages")
@@ -2092,6 +2099,7 @@ def info():
                    default_path=default_download_dir(),
                    network=SERVER_URL,
                    frozen=bool(getattr(sys, "frozen", False)),
+                   portable=PORTABLE,
                    active_ytdlp_update=_ACTIVE_UPDATED_YTDLP,
                    pending_ytdlp_update=_PENDING_UPDATED_YTDLP,
                    spotify_engine=("youtube-fallback" if "spotdl" in BROKEN_PKGS else "spotdl"),
