@@ -121,6 +121,7 @@ jobs:
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/appimage/*.AppImage.sig
             src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/portable/IDLR-App-Portable.zip
           if-no-files-found: error
 
   # macOS is its own job, and it is best-effort.
@@ -294,7 +295,9 @@ jobs:
             cp "$asset" release-publish/
           done < <(find release-assets -type f \( \
             -name '*-setup.exe' -o \
+            -name 'IDLR-App-Portable.zip' -o \
             -name '*.AppImage' -o \
+            -name '*.deb' -o \
             -name '*.dmg' -o \
             -name '*.app.tar.gz' \
           \) -print0)
@@ -306,7 +309,8 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          generate_release_notes: true
+          generate_release_notes: false
+          body_path: RELEASE_NOTES.md
           files: release-publish/*
 
       - name: Remove stale release assets
