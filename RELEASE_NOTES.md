@@ -1,25 +1,40 @@
-# IDLR App v2.1.0
+# IDLR App v2.2.0
 
-Tabs and toggles remade, a Windows portable build, and a round of
-"that doesn't make sense" fixes. Every existing feature is kept, and all
-past versions stay available.
+22 languages, IDLR's own font cut, real download stats and remade
+download options. Every existing feature is kept, and all past versions
+stay available.
 
 ## What's new
 
-- **Tabs and toggles, remade** — Download/History, the History filters and
-  every settings switch rebuilt as one set: bigger switches that show their
-  state at a glance, sliding tab selection, smoother buttons and lower
-  sections, with Calm Motion and reduced-motion still respected.
-- **Windows portable** — `IDLR-App-Portable.zip`: unzip anywhere and run it,
-  no installation. Your account, history and settings travel in the
-  `IDLR-Data` folder beside the exe. Portable updates are manual: download
-  the new zip and replace the folder (keep `IDLR-Data`).
-- **Honesty fixes** — the fake password reveal is gone (IDLR never stored
-  your password), Reset defaults says what it actually resets, What's New
-  waits until you're in the app instead of covering sign-in, and saved
-  settings are validated before they're trusted.
-- **Linux .deb actually ships** — it was built every release but never
-  copied into the published assets. It is now.
+- **22 languages** — English, Español (México), Español (España),
+  Français, Deutsch, Português, Italiano, Nederlands, Polski,
+  Українська, Русский, Türkçe, العربية, हिन्दी, বাংলা, اردو,
+  Bahasa Indonesia, Tiếng Việt, ไทย, 日本語, 한국어 and 中文.
+  Switching is instant (globe button or Settings → Interface) and
+  remembered per account; Arabic and Urdu use a full right-to-left
+  layout. What's New bodies and some long legal text remain English.
+- **IDLR Sans + IDLR Mono** — IDLR's own cut of Space Grotesk and
+  Space Mono (Florian Karsten / Colophon Foundry, SIL Open Font
+  License 1.1), bundled with the app and credited in
+  `assets/fonts/LICENSE.txt`. The old Google Fonts are gone; no
+  webfont service is contacted.
+- **Real download stats** — downloaded/total size, speed, time left,
+  elapsed time and fragments from the engine's own numbers, with a
+  smooth gliding progress slider. When the total size is genuinely
+  unknown, IDLR shows an indeterminate state instead of inventing a
+  percentage.
+- **Download options remade** — animated Video/Audio, quality and
+  format groups with hover everywhere and a plain-words "What you
+  get" summary. **Maximum** picks the best available video + audio
+  (merged) or the best source audio at maximum bitrate / lossless
+  FLAC/WAV; **Original (no re-encode)** keeps the source codec.
+  Maximum never claims more quality than the source has.
+- **Text size** — Small / Normal / Large / Extra large for the whole
+  app, in Settings → Interface.
+- **Right-click menus** where they help (link box, History rows,
+  selected text), **red text selection** in the app colour instead
+  of browser blue, and a **Browser chooser** for which installed
+  browser opens links.
 
 ## Downloads
 

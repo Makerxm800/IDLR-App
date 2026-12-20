@@ -308,6 +308,12 @@ def make_windows_portable(release_dir, dist_dir, frontend_dir, out_dir):
         if not source.is_file():
             raise FileNotFoundError(f"Windows portable: {asset} missing from {frontend_dir}.")
         members.append((source, f"browser-ui/{asset}"))
+    fonts = sorted((frontend_dir / "assets" / "fonts").glob("*.woff2"))
+    if not fonts:
+        raise FileNotFoundError(
+            f"Windows portable: bundled IDLR fonts missing from {frontend_dir}.")
+    for font in fonts:
+        members.append((font, f"browser-ui/assets/fonts/{font.name}"))
     out_dir.mkdir(parents=True, exist_ok=True)
     archive = out_dir / "IDLR-App-Portable.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:

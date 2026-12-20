@@ -9,7 +9,7 @@ import io
 import importlib.util
 from pathlib import Path
 
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.2.0"
 # The portable Windows build keeps its data beside the exe: the shell passes
 # that folder in IDLR_DATA_DIR (and IDLR_PORTABLE=1) when it starts the
 # worker. Only an absolute path is honoured, so a stray relative value can
@@ -844,6 +844,11 @@ def _configure_direct_media_opts(opts, media_kind, extension, is_audio, fmt, qua
         ]
         return True
 
+    if fmt == "original":
+        opts["format"] = _direct_hls_format(quality) if media_kind == "hls" else "best"
+        opts.pop("merge_output_format", None)
+        opts["postprocessors"] = []
+        return True
     target = fmt if fmt in ("mp4", "mkv", "webm") else "mp4"
     opts["format"] = _direct_hls_format(quality) if media_kind == "hls" else "best"
     opts["merge_output_format"] = target
@@ -974,6 +979,14 @@ def index(): return send_from_directory(SCRIPT_DIR, "index.html")
 
 @app.route("/favicon.svg")
 def favicon(): return send_from_directory(SCRIPT_DIR, "favicon.svg")
+
+@app.route("/assets/fonts/<filename>")
+def bundled_font(filename):
+    # IDLR Sans / IDLR Mono ship with the app; only the font files
+    # themselves are served, never a directory listing or other assets.
+    if not filename.endswith((".woff2", ".ttf")) or "/" in filename or "\\" in filename:
+        return ("Not found", 404)
+    return send_from_directory(os.path.join(SCRIPT_DIR, "assets", "fonts"), filename)
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 def _user_resp(email, u):
@@ -1315,6 +1328,54 @@ def _parse_bitrate(quality, default="320k"):
         return f"{kbps}k", str(kbps)
     return default, default.replace("k", "")
 
+VIDEO_QUALITIES = ("Maximum", "8K", "4K", "1440p", "1080p", "720p",
+                   "480p", "360p", "240p", "144p")
+AUDIO_QUALITIES = ("Maximum", "320k", "256k", "192k", "128k", "96k")
+VIDEO_FORMATS = ("mp4", "mkv", "webm", "original")
+AUDIO_FORMATS = ("mp3", "m4a", "flac", "wav", "opus", "original")
+
+
+def _normalize_download_options(mode, quality, fmt):
+    """Validate download options; old saved values keep loading.
+
+    "Best (Max Quality)" (the old label) and "Maximum" are the same thing:
+    best available video + best audio merged, or best source audio.
+    Unknown values fall back to the sensible defaults instead of failing.
+    """
+    mode = str(mode or "Video")
+    if "Audio" in mode:
+        mode = "Audio Only"
+    elif "Playlist" in mode:
+        mode = "Full Playlist"
+    else:
+        mode = "Video"
+    quality = str(quality or "").strip()
+    if quality in ("Best (Max Quality)", "Best", "Max", "maximum"):
+        quality = "Maximum"
+    fmt = str(fmt or "").strip().lower()
+    if mode == "Audio Only":
+        if quality not in AUDIO_QUALITIES:
+            quality = "320k"
+        if fmt not in AUDIO_FORMATS:
+            fmt = "mp3"
+    else:
+        if quality not in VIDEO_QUALITIES:
+            quality = "Maximum"
+        if fmt not in VIDEO_FORMATS:
+            fmt = "mp4"
+    return mode, quality, fmt
+
+
+def _audio_preferred_quality(quality, fmt):
+    """FFmpegExtractAudio quality for a choice. Maximum = the highest each
+    codec honestly supports (it can never exceed the source)."""
+    if quality == "Maximum":
+        return {"mp3": "320", "m4a": "256", "opus": "256",
+                "flac": "0", "wav": "0"}.get(fmt, "320")
+    _, kbps = _parse_bitrate(quality, "320k")
+    return kbps
+
+
 def _spotify_title(url, timeout=15):
     """Best-effort 'Artist - Song' title for a Spotify link via public oEmbed
     (no auth). Returns '' when Spotify blocks the lookup."""
@@ -1352,7 +1413,9 @@ def _spotify_run(job, url, savepath, user, fmt, quality="320k", job_id="?", want
     title = url
     thumb = ""
 
-    audio_fmt = fmt if fmt in ("mp3","m4a","opus","ogg","flac") else "mp3"
+    # spotdl has no "keep original codec" mode; Maximum/original honestly
+    # become FLAC (lossless) at the highest bitrate spotdl accepts.
+    audio_fmt = fmt if fmt in ("mp3","m4a","opus","ogg","flac","wav") else "flac"
     bitrate, _ = _parse_bitrate(quality, "320k")
     log("SPOTIFY", f"[{job_id}] Format={audio_fmt} bitrate={bitrate}")
 
@@ -1414,10 +1477,37 @@ def _spotify_run(job, url, savepath, user, fmt, quality="320k", job_id="?", want
             cmd += ["--ffmpeg", FFMPEG]
         cmd += ["download", url] if "download" in help_text else [url]
         log("SPOTIFY", f"[{job_id}] Running spotdl for {audio_fmt} ...")
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=900,
+        job["phase"] = "downloading"
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, bufsize=1,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        out = (result.stdout or "") + "\n" + (result.stderr or "")
+        lines = []
+        started = time.time()
+        try:
+            for line in proc.stdout:
+                lines.append(line)
+                if time.time() - started > 900:
+                    proc.kill()
+                    break
+                # spotdl reports a real percent on some versions; show it
+                # only when it actually printed one, never invent progress.
+                match = re.search(r"(\d+(?:\.\d+)?)\s*%", line)
+                if match:
+                    job["progress"] = min(100.0, float(match.group(1)))
+                job["elapsed_s"] = time.time() - started
+            proc.wait(timeout=30)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+            raise
+        out = "".join(lines)
+
+        class _Result:
+            returncode = proc.returncode
+        result = _Result()
         # Mirror meaningful lines to the in-app console + terminal.
         shown = 0
         for line in out.split("\n"):
@@ -1533,6 +1623,7 @@ def _ytdlp_run(job, url, mode, quality, fmt, savepath, user,
     _nohls = "[protocol!*=m3u8]"
     _avc = "[vcodec*=avc1]"
     q_map={
+        "Maximum":f"bestvideo{_nohls}+bestaudio{_nohls}/bestvideo+bestaudio/best",
         "Best (Max Quality)":f"bestvideo{_nohls}+bestaudio{_nohls}/bestvideo+bestaudio/best",
         "4K":   f"bestvideo[height<=2160]{_nohls}+bestaudio{_nohls}/bestvideo[height<=2160]+bestaudio/best",
         "8K":   f"bestvideo[height<=4320]{_nohls}+bestaudio{_nohls}/bestvideo[height<=4320]+bestaudio/best",
@@ -1563,21 +1654,32 @@ def _ytdlp_run(job, url, mode, quality, fmt, savepath, user,
 
     is_audio = "Audio" in mode or fmt in ("mp3","m4a","flac","wav","opus")
     if is_audio:
-        ext = fmt if fmt in ("mp3","m4a","flac","wav","opus") else "mp3"
-        _, kbps = _parse_bitrate(quality, "320k")
         opts["format"] = f"bestaudio{_nohls}/bestaudio/best"
         opts.pop("merge_output_format", None)
-        opts["postprocessors"] = [
-            {"key":"FFmpegExtractAudio","preferredcodec":ext,"preferredquality":kbps},
-        ]
-        if want_thumb:
-            opts["postprocessors"].append({"key":"EmbedThumbnail"})
-            opts["writethumbnail"] = True
-        else:
+        if fmt == "original":
+            # Keep the source codec exactly as downloaded — no re-encode.
+            # Cover embedding is skipped: it would need a re-mux and can
+            # fail on codecs that cannot carry a picture.
+            opts["postprocessors"] = []
             opts["writethumbnail"] = False
+        else:
+            ext = fmt if fmt in ("mp3","m4a","flac","wav","opus") else "mp3"
+            opts["postprocessors"] = [
+                {"key":"FFmpegExtractAudio","preferredcodec":ext,
+                 "preferredquality":_audio_preferred_quality(quality, ext)},
+            ]
+            if want_thumb:
+                opts["postprocessors"].append({"key":"EmbedThumbnail"})
+                opts["writethumbnail"] = True
+            else:
+                opts["writethumbnail"] = False
     else:
         opts["format"] = q_map.get(quality, "bestvideo+bestaudio/best")
-        opts["merge_output_format"] = fmt if fmt in ("mp4","mkv","webm") else "mp4"
+        if fmt == "original":
+            # No forced container: yt-dlp keeps the merged streams as-is.
+            opts.pop("merge_output_format", None)
+        else:
+            opts["merge_output_format"] = fmt if fmt in ("mp4","mkv","webm") else "mp4"
         if want_thumb:
             opts["writethumbnail"] = True
             opts["postprocessors"] = [{"key":"EmbedThumbnail"}]
@@ -1806,12 +1908,114 @@ def _sweep_stale_sidecars(savepath):
     except Exception:
         pass
 
+
+# ── Browser choice ────────────────────────────────────────────────────────
+# Nothing in IDLR forces or names a specific browser. The user picks which
+# browser opens links / the local interface; only browsers actually found
+# on this machine are offered, with an honest fallback to system default.
+BROWSER_CHOICES = ("system", "chrome", "firefox", "brave", "opera", "safari")
+_BROWSER_BINARIES = {
+    "chrome": ("google-chrome", "google-chrome-stable", "chrome", "chromium",
+               "chromium-browser"),
+    "firefox": ("firefox",),
+    "brave": ("brave-browser", "brave"),
+    "opera": ("opera",),
+    "safari": (),
+}
+_BROWSER_MAC_APPS = {
+    "chrome": "Google Chrome", "firefox": "Firefox", "brave": "Brave Browser",
+    "opera": "Opera", "safari": "Safari",
+}
+_BROWSER_WINDOWS_PATHS = {
+    "chrome": (r"Google\Chrome\Application\chrome.exe",),
+    "firefox": (r"Mozilla Firefox\firefox.exe",),
+    "brave": (r"BraveSoftware\Brave-Browser\Application\brave.exe",),
+    "opera": (r"Opera\opera.exe", r"Opera GX\opera.exe"),
+    "safari": (),
+}
+
+
+def _browser_command(choice):
+    """Executable/app for a browser choice on this machine, or None."""
+    if choice not in BROWSER_CHOICES or choice == "system":
+        return None
+    if sys.platform == "darwin":
+        app = _BROWSER_MAC_APPS.get(choice)
+        if app and os.path.isdir(f"/Applications/{app}.app"):
+            return ["open", "-a", app]
+        return None
+    if os.name == "nt":
+        roots = [os.environ.get("ProgramFiles", ""), os.environ.get("ProgramFiles(x86)", ""),
+                 os.environ.get("LocalAppData", "")]
+        for root in roots:
+            for relative in _BROWSER_WINDOWS_PATHS.get(choice, ()):
+                candidate = os.path.join(root, relative)
+                if root and os.path.isfile(candidate):
+                    return [candidate]
+        return None
+    for name in _BROWSER_BINARIES.get(choice, ()):
+        found = shutil.which(name)
+        if found:
+            return [found]
+    return None
+
+
+def available_browsers():
+    """Browser choices honestly available here (system default always)."""
+    return [choice for choice in BROWSER_CHOICES
+            if choice == "system" or _browser_command(choice)]
+
+
+def _open_url_in_browser(url, choice):
+    """Open an http(s) URL in the chosen browser. Returns (ok, used)."""
+    if not re.match(r"^https?://", str(url or "")):
+        return False, ""
+    command = _browser_command(choice)
+    try:
+        if command:
+            subprocess.Popen(command + [url],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True, choice
+        if os.name == "nt":
+            os.startfile(url)  # noqa: S606 - user-chosen link, system handler
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", url],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif shutil.which("xdg-open"):
+            subprocess.Popen(["xdg-open", url],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            webbrowser.open(url)
+        return True, "system"
+    except Exception:
+        return False, ""
+
+
+@app.route("/api/browsers")
+def browsers():
+    return jsonify(browsers=available_browsers(), choices=list(BROWSER_CHOICES))
+
+
+@app.route("/api/open-url", methods=["POST"])
+def open_url():
+    d = request.json or {}
+    url = str(d.get("url", "")).strip()
+    choice = str(d.get("browser", "system")).strip().lower()
+    if choice not in BROWSER_CHOICES:
+        choice = "system"
+    ok, used = _open_url_in_browser(url, choice)
+    if not ok:
+        return jsonify(error="Could not open that link."), 400
+    return jsonify(ok=True, used=used, fell_back=used != choice)
+
+
 # ── Download endpoint ─────────────────────────────────────────────────────────
 @app.route("/api/download", methods=["POST"])
 def start_download():
     d=request.json or {}
-    url=d.get("url","").strip(); mode=d.get("mode","Video")
-    quality=d.get("quality","Best (Max Quality)"); fmt=d.get("format","mp4")
+    url=d.get("url","").strip()
+    mode, quality, fmt = _normalize_download_options(
+        d.get("mode", "Video"), d.get("quality", "Maximum"), d.get("format", "mp4"))
     savepath=expand_save_path(d.get("path",""))
     user=d.get("user","")
     # Settings toggles forwarded by the frontend (default = old behaviour)
@@ -1829,7 +2033,11 @@ def start_download():
     jid=str(uuid.uuid4())[:8]
     _jobs[jid]={"status":"starting","progress":0,"speed":"","eta":"",
                 "log":[],"title":"","thumb":"","error":None,"done":False,
-                "created_at":time.time(),"ended_at":0}
+                "created_at":time.time(),"ended_at":0,
+                "phase":"preparing","downloaded_bytes":None,"total_bytes":None,
+                "total_is_estimate":False,"speed_bps":None,"eta_s":None,
+                "elapsed_s":None,"fragment_index":None,"fragment_count":None,
+                "item_index":None,"item_count":None,"filename":""}
     _prune_jobs()
     log("DL", f"[{jid}] NEW user={user or 'guest'} mode={mode} quality={quality} format={fmt}")
     log("DL", f"[{jid}] URL: {url[:140]}")
@@ -1893,6 +2101,9 @@ def _postprocessor_hook(job, d):
             info = {}
         _capture_job_output(job, info.get("filepath") or info.get("_filename")
                             or d.get("filename"))
+        if d.get("status") == "started":
+            job["phase"] = "post-processing"
+            job["status"] = "merging"
     except Exception:
         # A history-path hint is optional; it must never abort the media job.
         pass
@@ -1913,6 +2124,37 @@ def _job_output_file(job, savepath):
         return ""
 
 
+def _num(value):
+    """A real number from a yt-dlp hook dict, or None — never a guess."""
+    try:
+        if value is None or isinstance(value, bool):
+            return None
+        number = float(value)
+        return number if number >= 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _job_stats(job):
+    """Numeric download stats for the UI: real bytes/speed/ETA from the
+    engine, with estimate flags kept honest (yt-dlp's own estimate is
+    labelled, an unknown total stays unknown)."""
+    return {
+        "phase": job.get("phase") or job.get("status") or "",
+        "downloaded_bytes": job.get("downloaded_bytes"),
+        "total_bytes": job.get("total_bytes"),
+        "total_is_estimate": bool(job.get("total_is_estimate")),
+        "speed_bps": job.get("speed_bps"),
+        "eta_s": job.get("eta_s"),
+        "elapsed_s": job.get("elapsed_s"),
+        "fragment_index": job.get("fragment_index"),
+        "fragment_count": job.get("fragment_count"),
+        "item_index": job.get("item_index"),
+        "item_count": job.get("item_count"),
+        "filename": job.get("filename") or "",
+    }
+
+
 def _hook(job, d):
     # Never let a weird progress value kill the download: hook exceptions
     # propagate up through yt-dlp and abort everything.
@@ -1922,17 +2164,61 @@ def _hook(job, d):
             info = {}
         _capture_job_output(job, info.get("filepath") or info.get("_filename")
                             or d.get("filename"))
-        if d["status"]=="downloading":
-            raw=d.get("_percent_str","0%").strip()
-            try: pct=float(re.sub(r"[^\d.]","",raw) or 0)
-            except ValueError: pct=0
-            job.update({"progress":pct,"speed":d.get("_speed_str","").strip(),
-                        "eta":d.get("_eta_str","").strip()})
-        elif d["status"]=="finished":
-            job["status"]="merging"
-            _log_to(job, {"t":"Merging video + audio…","c":"dim"})
+        if d.get("filename"):
+            job["filename"] = os.path.basename(str(d["filename"]))
+        # Playlist position, when yt-dlp reports it.
+        item_index = _num(info.get("playlist_index"))
+        item_count = _num(info.get("n_entries") or info.get("playlist_count"))
+        if item_index:
+            job["item_index"] = int(item_index)
+        if item_count:
+            job["item_count"] = int(item_count)
+        if d["status"] == "downloading":
+            downloaded = _num(d.get("downloaded_bytes"))
+            total = _num(d.get("total_bytes"))
+            estimate = False
+            if not total:
+                total = _num(d.get("total_bytes_estimate"))
+                estimate = bool(total)
+            # Percent only from real byte counts. No total -> indeterminate
+            # (progress None), never a fabricated number.
+            if downloaded is not None and total:
+                pct = min(100.0, downloaded / total * 100.0)
+            else:
+                pct = None
+            fragment_index = _num(d.get("fragment_index"))
+            fragment_count = _num(d.get("fragment_count"))
+            job.update({
+                "status": "downloading",
+                "phase": "downloading",
+                "progress": pct,
+                "speed": d.get("_speed_str", "").strip(),
+                "eta": d.get("_eta_str", "").strip(),
+                "downloaded_bytes": int(downloaded) if downloaded is not None else None,
+                "total_bytes": int(total) if total else None,
+                "total_is_estimate": estimate,
+                "speed_bps": _num(d.get("speed")),
+                "eta_s": _num(d.get("eta")),
+                "elapsed_s": _num(d.get("elapsed")),
+                "fragment_index": int(fragment_index) if fragment_index else None,
+                "fragment_count": int(fragment_count) if fragment_count else None,
+            })
+        elif d["status"] == "finished":
+            total = _num(d.get("total_bytes")) or job.get("total_bytes")
+            downloaded = _num(d.get("downloaded_bytes"))
+            job.update({
+                "status": "merging",
+                "phase": "post-processing",
+                "progress": 100.0,
+                "downloaded_bytes": int(downloaded) if downloaded is not None
+                else (int(total) if total else job.get("downloaded_bytes")),
+                "total_bytes": int(total) if total else job.get("total_bytes"),
+                "eta_s": 0,
+            })
+            _log_to(job, {"t": "Merging video + audio…", "c": "dim"})
     except Exception:
         pass
+
 
 @app.route("/api/progress/<jid>")
 def progress(jid):
@@ -1945,7 +2231,7 @@ def progress(jid):
             job=_jobs.get(jid)
             if not job: yield f"data:{json.dumps({'error':'not found'})}\n\n"; break
             new,ll=_log_window(job, ll)
-            yield f"data:{json.dumps({'status':job['status'],'progress':job['progress'],'speed':job['speed'],'eta':job['eta'],'title':job['title'],'thumb':job.get('thumb',''),'logs':new,'done':job['done'],'error':job['error']})}\n\n"
+            yield f"data:{json.dumps({'status':job['status'],'progress':job['progress'],'speed':job['speed'],'eta':job['eta'],'stats':_job_stats(job),'title':job['title'],'thumb':job.get('thumb',''),'logs':new,'done':job['done'],'error':job['error']})}\n\n"
             if job["done"]: break
             time.sleep(0.3)
     return Response(stream(),mimetype="text/event-stream",
@@ -1970,6 +2256,7 @@ def progress_state(jid):
         progress=job["progress"],
         speed=job["speed"],
         eta=job["eta"],
+        stats=_job_stats(job),
         title=job["title"],
         thumb=job.get("thumb", ""),
         logs=lines,
