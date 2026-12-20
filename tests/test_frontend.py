@@ -220,8 +220,26 @@ class FrontendConsistencyTests(unittest.TestCase):
         visible = text_the_user_can_read(self.html).lower()
         self.assertIn("download requests connect to the source site", visible)
         self.assertIn("update checks may contact github and pypi", visible)
-        self.assertIn("google fonts may contact google", visible)
+        self.assertIn("fonts are bundled with idlr", visible)
+        self.assertNotIn("google fonts", visible)
         self.assertNotIn("nothing you do in idlr is transmitted anywhere", visible)
+
+
+    def test_bundled_idlr_fonts_replace_webfonts(self):
+        """IDLR Sans/Mono (customized Space Grotesk/Mono, OFL) are bundled: no Google Fonts, and
+        every @font-face file the CSS names exists in assets/fonts."""
+        root = INDEX.parent
+        self.assertNotIn("fonts.googleapis.com", self.html)
+        self.assertNotIn("Unbounded", self.html)
+        self.assertNotIn("DM Sans", self.html)
+        self.assertNotIn("DM Mono", self.html)
+        referenced = re.findall(r"url\('assets/fonts/([^']+)'\)", self.html)
+        self.assertGreaterEqual(len(referenced), 8)
+        for name in referenced:
+            self.assertTrue((root / "assets" / "fonts" / name).is_file(),
+                            f"@font-face file missing: {name}")
+        self.assertTrue((root / "assets" / "fonts" / "LICENSE.txt").is_file())
+        self.assertTrue((root / "tools" / "customize_idlr_font.py").is_file())
 
     def test_security_alert_guidance_does_not_bypass_quarantine(self):
         root = INDEX.parent
@@ -618,16 +636,13 @@ class RailAndLaunchTests(PaintAndGeometryTests):
 
     def test_fonts_no_longer_block_the_first_paint(self):
         head = self.html[:self.html.index("</head>")]
-        self.assertIn('rel="preload" as="style"', head,
-                      "the font stylesheet should start downloading immediately")
-        self.assertIn('rel="stylesheet" media="print" onload="this.media=\'all\'"', head,
-                      "the font stylesheet must apply asynchronously — a plain "
-                      "render-blocking link is what left the window blank on "
-                      "slow or offline launches")
-        self.assertIn("display=swap", head,
+        self.assertIn('rel="preload" as="font"', head,
+                      "the bundled IDLR fonts should start loading immediately")
+        self.assertIn("assets/fonts/IDLRSans-Regular.woff2", head)
+        self.assertNotIn("fonts.googleapis.com", head,
+                         "fonts are bundled now; no webfont service may be contacted")
+        self.assertIn("font-display: swap", head,
                       "without swap, text stays invisible until the fonts arrive")
-        self.assertIn("<noscript>", head,
-                      "no-JS contexts still need the plain stylesheet")
 
     def test_rail_rows_are_ghosts_that_answer_hover_and_press(self):
         rest = self.block_after("body.desktop-shell .settings-trigger {",
@@ -703,3 +718,140 @@ class RailAndLaunchTests(PaintAndGeometryTests):
     def test_whats_new_waits_until_the_app_is_open(self):
         html = INDEX.read_text(encoding="utf-8")
         self.assertIn("main-app')?.classList.contains('on')", html)
+
+
+class LanguageTests(unittest.TestCase):
+    """22 languages: complete dictionaries, selector, persistence, RTL."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = INDEX.read_text(encoding="utf-8")
+        keys_match = re.search(r"const IDLR_I18N_KEYS = (\[.*?\]);\n", cls.html, re.DOTALL)
+        values_match = re.search(r"const IDLR_I18N = (\{.*?\});\n", cls.html, re.DOTALL)
+        keys = json.loads(keys_match.group(1)) if keys_match else []
+        values = json.loads(values_match.group(1)) if values_match else {}
+        cls.i18n = {code: dict(zip(keys, vals)) for code, vals in values.items()}
+        cls.i18n_lengths = {code: len(vals) for code, vals in values.items()}
+        cls.i18n_key_count = len(keys)
+
+    def test_all_22_locales_present_with_native_names(self):
+        for name in ("English", "Español (México)", "Español (España)",
+                     "Français", "Deutsch", "Português", "Italiano",
+                     "Nederlands", "Polski", "Українська", "Русский", "Türkçe",
+                     "العربية", "हिन्दी", "বাংলা", "اردو", "Bahasa Indonesia",
+                     "Tiếng Việt", "ไทย", "日本語", "한국어", "中文"):
+            self.assertIn(name, self.html, f"language missing from menu: {name}")
+        self.assertEqual(self.html.count('class="lang-option"'), 22)
+
+    def test_translation_keys_complete_across_all_locales(self):
+        expected = {"es-MX", "es-ES", "fr", "de", "pt", "it", "nl", "pl",
+                    "uk", "ru", "tr", "ar", "hi", "bn", "ur", "id", "vi",
+                    "th", "ja", "ko", "zh"}
+        self.assertEqual(set(self.i18n), expected)
+        key_sets = {code: set(d) for code, d in self.i18n.items()}
+        reference = key_sets["fr"]
+        self.assertGreater(len(reference), 600)
+        for code, length in self.i18n_lengths.items():
+            self.assertEqual(length, self.i18n_key_count,
+                             f"{code} value count differs from key count")
+        for code, keys in key_sets.items():
+            self.assertEqual(keys, reference,
+                             f"{code} dictionary keys differ from fr")
+            for key, value in self.i18n[code].items():
+                self.assertTrue(value.strip(), f"{code} empty translation: {key!r}")
+                for placeholder in re.findall(r"\{\w+\}", key):
+                    self.assertIn(placeholder, value,
+                                  f"{code} lost placeholder {placeholder} in {key!r}")
+
+    def test_mexican_and_peninsular_spanish_actually_differ(self):
+        mx, es = self.i18n["es-MX"], self.i18n["es-ES"]
+        differing = [k for k in mx if mx[k] != es[k]]
+        self.assertGreater(len(differing), 40,
+                           "the two Spanish variants must not be copies")
+
+    def test_selector_persistence_and_rtl_wiring(self):
+        self.assertIn('id="language-trigger"', self.html)
+        self.assertIn('id="language-modal"', self.html)
+        self.assertIn('id="row-language"', self.html)
+        self.assertIn("localStorage.setItem('idlr_language'", self.html)
+        self.assertIn("language: (typeof currentLanguage", self.html,
+                      "language must persist per account/guest in prefs")
+        self.assertIn("new Set(['ar', 'ur'])", self.html)
+        self.assertIn("document.documentElement.dir", self.html)
+        self.assertNotIn("🇲🇽", self.html, "flag chips are CSS-drawn, no emoji flags")
+
+    def test_stats_panel_and_smooth_slider_present(self):
+        for element_id in ("prog-pct", "prog-phase", "stat-downloaded",
+                           "stat-speed", "stat-eta", "stat-elapsed", "stat-frag"):
+            self.assertIn(f'id="{element_id}"', self.html)
+        self.assertIn("requestAnimationFrame(_progTick)", self.html)
+        self.assertIn("prog-sweep", self.html, "indeterminate sweep missing")
+        self.assertIn("fmtBytes", self.html)
+
+
+class DownloadOptionsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = INDEX.read_text(encoding="utf-8")
+
+    def test_maximum_and_original_options_exist(self):
+        self.assertIn('data-val="Maximum"', self.html)
+        self.assertIn('data-val="original"', self.html)
+        self.assertIn("Best video + best audio, merged", self.html)
+        self.assertIn("Best source audio", self.html)
+        self.assertIn("Original (no re-encode)", self.html)
+        self.assertIn('id="mode-seg"', self.html)
+        self.assertIn("mode-seg-pill", self.html)
+        self.assertIn("opt-summary", self.html)
+
+
+class HoverSelectionContextTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = INDEX.read_text(encoding="utf-8")
+
+    def test_red_selection_and_accents_everywhere(self):
+        self.assertIn("input::selection, textarea::selection", self.html)
+        self.assertIn("accent-color: var(--red)", self.html)
+        self.assertIn("caret-color: var(--red)", self.html)
+        self.assertIn(":focus-visible { outline: 2px solid var(--red)", self.html)
+
+    def test_context_menu_and_browser_chooser_present(self):
+        self.assertIn("ctx-menu", self.html)
+        self.assertIn("Paste & download", self.html)
+        self.assertIn('id="browser-modal"', self.html)
+        self.assertIn('id="row-browser"', self.html)
+        self.assertIn("idlr_browser", self.html)
+        # No Edge toggle/behaviour in current UI chrome (historical
+        # What's New notes may still name it accurately).
+        markup = markup_without_scripts(self.html)
+        self.assertNotIn("Microsoft Edge", markup)
+
+
+class TextSizeTests(unittest.TestCase):
+    """Text size setting: Small/Normal/Large/Extra large, persisted."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = INDEX.read_text(encoding="utf-8")
+
+    def test_text_size_row_menu_and_persistence(self):
+        self.assertIn('id="row-textsize"', self.html)
+        self.assertIn('id="textsize-modal"', self.html)
+        self.assertIn('id="settings-textsize-name"', self.html)
+        self.assertIn("localStorage.setItem('idlr_text_size'", self.html)
+        self.assertIn("localStorage.getItem('idlr_text_size')", self.html)
+        self.assertIn("textSize: (typeof currentTextSize", self.html,
+                      "text size must persist per account/guest in prefs")
+        self.assertIn("setTextSize(p.textSize, { save: false })", self.html)
+
+    def test_text_size_values_validated_with_normal_default(self):
+        for code, scale in (("small", "0.9"), ("normal", "1"),
+                            ("large", "1.12"), ("xlarge", "1.25")):
+            self.assertIn(f"['{code}',", self.html)
+            self.assertIn(scale, self.html)
+        # Unknown values fall back to Normal, never an arbitrary zoom.
+        self.assertIn("|| IDLR_TEXT_SIZES[1]", self.html)
+        self.assertIn("document.documentElement.style.zoom", self.html)
+        # Applied before first paint from the mirrored localStorage value.
+        self.assertIn("document.documentElement.dataset.textSize", self.html)

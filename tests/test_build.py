@@ -236,6 +236,8 @@ class WindowsPortableTests(unittest.TestCase):
             (dist/"ffmpeg"/name).write_bytes(b"ff")
         (frontend/"index.html").write_text("<html></html>")
         (frontend/"favicon.svg").write_text("<svg/>")
+        (frontend/"assets"/"fonts").mkdir(parents=True)
+        (frontend/"assets"/"fonts"/"IDLRSans-Regular.woff2").write_bytes(b"font")
         return release, dist, frontend
 
     def test_portable_zip_has_the_whole_app_and_marker(self):
@@ -251,6 +253,7 @@ class WindowsPortableTests(unittest.TestCase):
             "IDLR-App-Portable/binaries/ffmpeg/ffprobe.exe",
             "IDLR-App-Portable/browser-ui/index.html",
             "IDLR-App-Portable/browser-ui/favicon.svg",
+            "IDLR-App-Portable/browser-ui/assets/fonts/IDLRSans-Regular.woff2",
             "IDLR-App-Portable/IDLR-portable.txt",
             "IDLR-App-Portable/README-PORTABLE.txt",
         })
