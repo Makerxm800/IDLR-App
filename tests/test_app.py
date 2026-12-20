@@ -474,6 +474,86 @@ class DirectMediaDownloadTests(unittest.TestCase):
             self.assertEqual(idlr._job_output_file(job, folder), "",
                              "a history row must never point outside its download folder")
 
+    def test_hook_captures_real_numeric_stats(self):
+        job = {"status": "starting", "progress": 0}
+        idlr._hook(job, {
+            "status": "downloading", "downloaded_bytes": 25_000_000,
+            "total_bytes": 100_000_000, "speed": 5_242_880, "eta": 14,
+            "elapsed": 5, "fragment_index": 3, "fragment_count": 12,
+            "filename": "/tmp/movie.mp4.part",
+            "_speed_str": "5.00MiB/s", "_eta_str": "00:14",
+            "info_dict": {"playlist_index": 2, "n_entries": 9},
+        })
+        self.assertEqual(job["progress"], 25.0)
+        stats = idlr._job_stats(job)
+        self.assertEqual(stats["downloaded_bytes"], 25_000_000)
+        self.assertEqual(stats["total_bytes"], 100_000_000)
+        self.assertFalse(stats["total_is_estimate"])
+        self.assertEqual(stats["speed_bps"], 5_242_880)
+        self.assertEqual(stats["eta_s"], 14)
+        self.assertEqual(stats["elapsed_s"], 5)
+        self.assertEqual(stats["fragment_index"], 3)
+        self.assertEqual(stats["fragment_count"], 12)
+        self.assertEqual(stats["item_index"], 2)
+        self.assertEqual(stats["item_count"], 9)
+        self.assertEqual(stats["phase"], "downloading")
+
+    def test_hook_unknown_total_is_indeterminate_not_fabricated(self):
+        job = {"status": "starting", "progress": 0}
+        idlr._hook(job, {"status": "downloading", "downloaded_bytes": 1234,
+                         "speed": 1000, "eta": None})
+        self.assertIsNone(job["progress"],
+                          "no total means no invented percent")
+        self.assertIsNone(job["total_bytes"])
+        idlr._hook(job, {"status": "downloading", "downloaded_bytes": 500,
+                         "total_bytes_estimate": 1000})
+        self.assertEqual(job["progress"], 50.0)
+        self.assertTrue(job["total_is_estimate"],
+                        "yt-dlp's estimate must be labelled as one")
+
+    def test_hook_finished_and_postprocessor_report_phase(self):
+        job = {"status": "downloading", "progress": 99}
+        idlr._hook(job, {"status": "finished", "downloaded_bytes": 1000,
+                         "total_bytes": 1000})
+        self.assertEqual(job["progress"], 100.0)
+        self.assertEqual(job["phase"], "post-processing")
+        idlr._postprocessor_hook(job, {"status": "started", "info_dict": {}})
+        self.assertEqual(job["phase"], "post-processing")
+
+    def test_download_options_normalize_maximum_and_old_values(self):
+        self.assertEqual(
+            idlr._normalize_download_options("Video", "Best (Max Quality)", "mp4"),
+            ("Video", "Maximum", "mp4"),
+            "old saved Best (Max Quality) must load as Maximum")
+        self.assertEqual(
+            idlr._normalize_download_options("Audio Only", "Maximum", "original"),
+            ("Audio Only", "Maximum", "original"))
+        self.assertEqual(
+            idlr._normalize_download_options("Video", "Maximum", "original"),
+            ("Video", "Maximum", "original"))
+        self.assertEqual(
+            idlr._normalize_download_options("Video", "nonsense", "exe"),
+            ("Video", "Maximum", "mp4"))
+        self.assertEqual(
+            idlr._normalize_download_options("Audio Only", "1080p", "mkv"),
+            ("Audio Only", "320k", "mp3"))
+
+    def test_maximum_audio_quality_per_codec(self):
+        self.assertEqual(idlr._audio_preferred_quality("Maximum", "mp3"), "320")
+        self.assertEqual(idlr._audio_preferred_quality("Maximum", "m4a"), "256")
+        self.assertEqual(idlr._audio_preferred_quality("Maximum", "opus"), "256")
+        self.assertEqual(idlr._audio_preferred_quality("Maximum", "flac"), "0")
+        self.assertEqual(idlr._audio_preferred_quality("192k", "mp3"), "192")
+
+    def test_browser_choice_validation_and_fallback(self):
+        self.assertIn("system", idlr.available_browsers())
+        self.assertIsNone(idlr._browser_command("system"))
+        self.assertIsNone(idlr._browser_command("edge"),
+                          "Edge is not a forced/named choice")
+        ok, used = idlr._open_url_in_browser("javascript:alert(1)", "chrome")
+        self.assertFalse(ok)
+        self.assertEqual(used, "")
+
 
 class DownloadProvenanceTests(unittest.TestCase):
     """History used to be able to say *what* was downloaded but never *where it

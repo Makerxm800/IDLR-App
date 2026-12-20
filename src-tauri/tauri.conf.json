@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "IDLR App",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "identifier": "com.idlr.desktop",
   "build": {
     "frontendDist": "../frontend-dist",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "IDLR App — Internet Downloader",
+        "title": "IDLR App \u2014 Internet Downloader",
         "width": 1180,
         "height": 820,
         "minWidth": 800,
@@ -43,7 +43,8 @@
       "../frontend-dist/favicon.svg": "browser-ui/favicon.svg",
       "../dist/idlr-worker*": "binaries/",
       "../dist/IDLR-spotdl*": "binaries/",
-      "../dist/ffmpeg/*": "binaries/ffmpeg/"
+      "../dist/ffmpeg/*": "binaries/ffmpeg/",
+      "../frontend-dist/assets/fonts/*": "browser-ui/assets/fonts/"
     },
     "icon": [
       "icons/32x32.png",

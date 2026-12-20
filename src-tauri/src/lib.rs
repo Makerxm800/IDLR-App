@@ -18,7 +18,7 @@ use std::{
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::UpdaterExt;
 
-const APP_VERSION: &str = "2.1.0";
+const APP_VERSION: &str = "2.2.0";
 const MAX_HTTP_HEADER_BYTES: usize = 16 * 1024;
 const MAX_HTTP_BODY_BYTES: usize = 1024 * 1024;
 static TEMP_FILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -739,22 +739,30 @@ fn serve_browser_request(mut stream: TcpStream, app: AppHandle, assets: PathBuf,
             .map_err(|error| error.to_string())?;
             return Ok(());
         }
-        let asset_name = match request_path(&target) {
-            "/" | "/index.html" => "index.html",
-            "/favicon.svg" => "favicon.svg",
-            _ => {
-                http_response(&mut stream, 404, "text/plain; charset=utf-8", b"Not found")
-                    .map_err(|error| error.to_string())?;
-                return Ok(());
-            }
+        let path = request_path(&target);
+        // Bundled IDLR fonts: only plain font filenames under assets/fonts,
+        // never a path escape out of the browser-ui folder.
+        let font_name = path.strip_prefix("/assets/fonts/").filter(|name| {
+            !name.is_empty()
+                && name.ends_with(".woff2")
+                && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+                && !name.contains("..")
+        });
+        let (asset_path, content_type) = match path {
+            "/" | "/index.html" => (assets.join("index.html"), "text/html; charset=utf-8"),
+            "/favicon.svg" => (assets.join("favicon.svg"), "image/svg+xml"),
+            _ => match font_name {
+                Some(name) => (assets.join("assets").join("fonts").join(name), "font/woff2"),
+                None => {
+                    http_response(&mut stream, 404, "text/plain; charset=utf-8", b"Not found")
+                        .map_err(|error| error.to_string())?;
+                    return Ok(());
+                }
+            },
         };
-        let content_type = if asset_name.ends_with(".svg") {
-            "image/svg+xml"
-        } else {
-            "text/html; charset=utf-8"
-        };
-        let asset = fs::read(assets.join(asset_name))
-            .map_err(|error| format!("Could not read browser asset {asset_name}: {error}"))?;
+        let asset = fs::read(&asset_path).map_err(|error| {
+            format!("Could not read browser asset {}: {error}", asset_path.display())
+        })?;
         http_response(
             &mut stream,
             200,
