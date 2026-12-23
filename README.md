@@ -207,3 +207,12 @@ python app.py --browser       # or just the browser UI + Flask API
 **Your data stays local.** Accounts, history and settings live in `~/.idlr_app/` on your machine (or `IDLR-Data` beside the exe in the portable build). Network traffic is the download request to the source site and update checks — nothing else phones home. Fonts (IDLR Sans and IDLR Mono, customized from Space Grotesk and Space Mono under the SIL Open Font License — see `assets/fonts/LICENSE.txt`) are bundled with the app.
 
 **License:** MIT
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- Committers and reviewers: [Makerxm800](https://github.com/Makerxm800)
+- Approvers: [Makerxm800](https://github.com/Makerxm800)
+
+**Privacy policy:** IDLR stores accounts, history and settings locally on your machine. This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it — network traffic is the download request to the source site you chose and update checks against this repository's releases.
