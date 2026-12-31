@@ -7,9 +7,9 @@ use std::{
     io::{BufRead, BufReader, BufWriter, Read, Write},
     net::{TcpListener, TcpStream},
     path::{Component, Path, PathBuf},
-    process::{Child, ChildStdin, ChildStdout, Command, Stdio},
+    process::{Child, ChildStdin, Command, Stdio},
     sync::{
-        Mutex,
+        Arc, Mutex, mpsc,
         atomic::{AtomicU64, Ordering},
     },
     thread,
@@ -18,23 +18,68 @@ use std::{
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::UpdaterExt;
 
-const APP_VERSION: &str = "2.2.0";
+const APP_VERSION: &str = "2.3.0";
 const MAX_HTTP_HEADER_BYTES: usize = 16 * 1024;
 const MAX_HTTP_BODY_BYTES: usize = 1024 * 1024;
 static TEMP_FILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
+/// Cloneable so async commands can move a handle into `spawn_blocking`:
+/// the worker conversation must never run on Tauri's main thread, where a
+/// slow helper froze the whole window ("(Not Responding)" on Windows).
+#[derive(Clone)]
 struct AppState {
     data_dir: PathBuf,
-    worker: Mutex<WorkerSlot>,
-    browser_url: Mutex<Option<String>>,
+    worker: Arc<Mutex<WorkerSlot>>,
+    browser_url: Arc<Mutex<Option<String>>>,
+    /// Last full /api/info body the worker produced. The UI asks for info
+    /// at load, before the packaged helper has finished self-extracting;
+    /// serving version/basics natively (and this cache once warm) keeps
+    /// that first paint off the worker lock entirely.
+    info_cache: Arc<Mutex<Option<Value>>>,
     app: AppHandle,
 }
 
 struct Worker {
     child: Child,
     input: BufWriter<ChildStdin>,
-    output: BufReader<ChildStdout>,
+    /// Response lines from a dedicated reader thread, so a request can
+    /// wait with a hard timeout instead of blocking in `read_line` forever.
+    lines: mpsc::Receiver<String>,
     next_id: u64,
+}
+
+/// How long one worker request may take before IDLR gives up honestly
+/// (503) and restarts the helper, instead of hanging the request forever.
+/// Generous where the engine legitimately works (preview extraction,
+/// yt-dlp update), tight where the answer is already known (progress).
+fn worker_timeout(route: &str) -> Duration {
+    match route {
+        "/api/info" => Duration::from_secs(25),
+        "/api/preview" | "/api/thumbnail" => Duration::from_secs(120),
+        "/api/download" => Duration::from_secs(180),
+        "/api/update-ytdlp" => Duration::from_secs(600),
+        _ if route.starts_with("/api/progress-state/") => Duration::from_secs(20),
+        _ => Duration::from_secs(60),
+    }
+}
+
+enum WorkerWait {
+    Timeout,
+    Disconnected,
+}
+
+/// Wait for one worker response line, but never forever: this is the
+/// exact wait that used to be an unbounded `read_line` on the main
+/// thread and froze the window while the helper self-extracted.
+fn wait_for_line(
+    lines: &mpsc::Receiver<String>,
+    timeout: Duration,
+) -> Result<String, WorkerWait> {
+    match lines.recv_timeout(timeout) {
+        Ok(line) => Ok(line),
+        Err(mpsc::RecvTimeoutError::Timeout) => Err(WorkerWait::Timeout),
+        Err(mpsc::RecvTimeoutError::Disconnected) => Err(WorkerWait::Disconnected),
+    }
 }
 
 /// The media worker is a helper process, not a reason for IDLR's window to
@@ -145,6 +190,24 @@ impl Worker {
             .stdout
             .take()
             .ok_or("Could not open the download worker output.")?;
+        let (line_tx, lines) = mpsc::channel::<String>();
+        thread::Builder::new()
+            .name("idlr-worker-stdout".into())
+            .spawn(move || {
+                let mut reader = BufReader::new(output);
+                loop {
+                    let mut line = String::new();
+                    match reader.read_line(&mut line) {
+                        Ok(0) | Err(_) => break,
+                        Ok(_) => {
+                            if line_tx.send(line).is_err() {
+                                break;
+                            }
+                        }
+                    }
+                }
+            })
+            .map_err(|error| format!("Could not watch the download worker output: {error}"))?;
         if let Some(stderr) = child.stderr.take() {
             let watcher = thread::Builder::new()
                 .name("idlr-worker-stderr".into())
@@ -172,7 +235,7 @@ impl Worker {
         Ok(Self {
             child,
             input: BufWriter::new(input),
-            output: BufReader::new(output),
+            lines,
             next_id: 0,
         })
     }
@@ -186,6 +249,7 @@ impl Worker {
         method: &str,
         path: &str,
         body: Option<Value>,
+        timeout: Duration,
     ) -> Result<ApiResponse, String> {
         if self
             .child
@@ -206,10 +270,23 @@ impl Worker {
             .map_err(|error| error.to_string())?;
         self.input.flush().map_err(|error| error.to_string())?;
 
-        let mut line = String::new();
-        self.output
-            .read_line(&mut line)
-            .map_err(|error| format!("Could not read the download worker response: {error}"))?;
+        let line = match wait_for_line(&self.lines, timeout) {
+            Ok(line) => line,
+            Err(WorkerWait::Timeout) => {
+                // The helper may still answer later; that late line would be
+                // read as the *next* request's response. Kill it so the slot
+                // restarts a clean helper instead of desyncing forever.
+                let _ = self.child.kill();
+                let _ = self.child.wait();
+                return Err(format!(
+                    "IDLR's download helper timed out after {}s and was restarted.",
+                    timeout.as_secs()
+                ));
+            }
+            Err(WorkerWait::Disconnected) => {
+                return Err("IDLR's download worker closed its response stream.".into());
+            }
+        };
         if line.is_empty() {
             return Err("IDLR's download worker closed its response stream.".into());
         }
@@ -262,10 +339,17 @@ impl WorkerSlot {
         method: &str,
         path: &str,
         body: Option<Value>,
+        timeout: Duration,
     ) -> Result<ApiResponse, String> {
         if let Some(worker) = self.worker.as_mut() {
             if worker.is_alive() {
-                return worker.request(method, path, body);
+                let result = worker.request(method, path, body, timeout);
+                if result.is_err() {
+                    // Timed out (killed above) or stream broke: never reuse
+                    // a helper whose response stream may be out of sync.
+                    self.worker = None;
+                }
+                return result;
             }
             log::warn!("IDLR's media worker had exited; starting another one.");
         }
@@ -278,10 +362,15 @@ impl WorkerSlot {
         self.worker = Some(worker);
         self.problem = None;
         self.restarts += 1;
-        self.worker
+        let result = self
+            .worker
             .as_mut()
             .ok_or("IDLR's media worker is not available.")?
-            .request(method, path, body)
+            .request(method, path, body, timeout);
+        if result.is_err() {
+            self.worker = None;
+        }
+        result
     }
 
     fn status(&mut self) -> WorkerStatus {
@@ -1468,7 +1557,7 @@ fn open_reveal_target(target: &RevealTarget) -> std::io::Result<()> {
 fn reveal_request(
     state: &AppState,
     method: &str,
-    url: &str,
+    _url: &str,
     route: &str,
     body: &Value,
 ) -> Result<Option<ApiResponse>, String> {
@@ -1512,14 +1601,55 @@ fn reveal_request(
     )))
 }
 
+/// Async + spawn_blocking: a synchronous Tauri command runs on the main
+/// thread, so waiting on the worker mutex / a slow helper froze the whole
+/// window at launch ("(Not Responding)"). The blocking conversation now
+/// happens on a worker thread; the window keeps painting and answering.
 #[tauri::command]
-fn api_request(
+async fn api_request(
     state: State<'_, AppState>,
     method: String,
     url: String,
     body: Option<Value>,
 ) -> Result<ApiResponse, String> {
-    api_request_for_state(&state, &method, &url, body.unwrap_or(Value::Null))
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        api_request_for_state(&state, &method, &url, body.unwrap_or(Value::Null))
+    })
+    .await
+    .map_err(|error| format!("IDLR's request handler stopped: {error}"))?
+}
+
+/// Version/basics the shell knows without asking the helper. `partial`
+/// tells the page the engine fields are still warming up, so it re-reads
+/// once instead of painting "vundefined" or a false missing-FFmpeg badge.
+fn native_info(state: &AppState) -> ApiResponse {
+    if let Ok(cache) = state.info_cache.lock() {
+        if let Some(body) = cache.as_ref() {
+            return api_reply(200, body.clone());
+        }
+    }
+    let network = state
+        .browser_url
+        .lock()
+        .ok()
+        .and_then(|url| url.clone())
+        .map(Value::String)
+        .unwrap_or(Value::Null);
+    api_reply(
+        200,
+        json!({
+            "version": APP_VERSION,
+            "network": network,
+            "frozen": true,
+            "portable": is_portable(),
+            "platform": std::env::consts::OS,
+            "data_dir": state.data_dir.to_string_lossy(),
+            "partial": true,
+            "worker_ready": false,
+            "problems": [],
+        }),
+    )
 }
 
 fn api_request_for_state(
@@ -1544,6 +1674,14 @@ fn api_request_for_state(
         return Ok(response);
     }
 
+    // /api/info at load must not queue behind the warmup on the worker
+    // lock: answer natively until the warmup has cached the full body.
+    // A caller that explicitly wants fresh engine data passes ?fresh=1
+    // (Settings/Info re-reads), which still goes to the worker — off the
+    // main thread now, with a hard timeout.
+    if method == "GET" && route == "/api/info" && !url.contains("fresh=1") {
+        return Ok(native_info(state));
+    }
     let worker_route = route == "/api/download"
         || route == "/api/preview"
         || route == "/api/thumbnail"
@@ -1558,7 +1696,7 @@ fn api_request_for_state(
             .worker
             .lock()
             .map_err(|_| "IDLR's download worker lock was poisoned.".to_string())?;
-        match slot.request(&state.app, &method, &url, Some(body)) {
+        match slot.request(&state.app, &method, &url, Some(body), worker_timeout(route)) {
             Ok(response) => response,
             // A 503 the page can render beats a rejected promise the UI swallows.
             Err(error) => api_reply(
@@ -1583,6 +1721,10 @@ fn api_request_for_state(
             .map(|url| json!(url))
             .unwrap_or(Value::Null);
         response.body["frozen"] = json!(true);
+        response.body["worker_ready"] = json!(true);
+        if let Ok(mut cache) = state.info_cache.lock() {
+            *cache = Some(response.body.clone());
+        }
     }
     Ok(response)
 }
@@ -1599,15 +1741,22 @@ fn open_browser_view(state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn select_folder(current_path: String) -> Option<String> {
-    let mut dialog = rfd::FileDialog::new();
-    let current = expand_save_path(&current_path);
-    if current.is_dir() {
-        dialog = dialog.set_directory(current);
-    }
-    dialog
-        .pick_folder()
-        .map(|path| path.to_string_lossy().into_owned())
+async fn select_folder(current_path: String) -> Option<String> {
+    // The native picker blocks until the user answers; keep that wait off
+    // the main thread so the window never looks hung behind the dialog.
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = rfd::FileDialog::new();
+        let current = expand_save_path(&current_path);
+        if current.is_dir() {
+            dialog = dialog.set_directory(current);
+        }
+        dialog
+            .pick_folder()
+            .map(|path| path.to_string_lossy().into_owned())
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 async fn check_app_update_for_app(app: &AppHandle) -> Result<AppUpdateStatus, String> {
@@ -1716,35 +1865,54 @@ async fn install_app_update(app: AppHandle) -> Result<String, String> {
 /// Health of the media worker, so the UI can explain a problem instead of
 /// letting downloads fail with a spinner that never moves.
 #[tauri::command]
-fn worker_status(state: State<'_, AppState>) -> Result<WorkerStatus, String> {
-    let mut slot = state
-        .worker
-        .lock()
-        .map_err(|_| "IDLR's download worker lock was poisoned.".to_string())?;
-    Ok(slot.status())
+async fn worker_status(state: State<'_, AppState>) -> Result<WorkerStatus, String> {
+    // Never queue behind a busy helper just to ask how it is: if the lock
+    // is held, a request is in flight, which means the helper is running.
+    match state.worker.try_lock() {
+        Ok(mut slot) => Ok(slot.status()),
+        Err(std::sync::TryLockError::WouldBlock) => Ok(WorkerStatus {
+            ok: true,
+            problem: None,
+            restarts: 0,
+            guidance: None,
+        }),
+        Err(std::sync::TryLockError::Poisoned(_)) => {
+            Err("IDLR's download worker lock was poisoned.".to_string())
+        }
+    }
 }
 
 /// Start the media worker again on demand (the "Try again" button).
 #[tauri::command]
-fn retry_worker(state: State<'_, AppState>) -> Result<WorkerStatus, String> {
-    let app = state.app.clone();
-    let mut slot = state
-        .worker
-        .lock()
-        .map_err(|_| "IDLR's download worker lock was poisoned.".to_string())?;
-    slot.worker = None;
-    match Worker::start(&app) {
-        Ok(worker) => {
-            slot.worker = Some(worker);
-            slot.problem = None;
-            slot.restarts += 1;
-            log::info!("IDLR's media worker was restarted.");
+async fn retry_worker(state: State<'_, AppState>) -> Result<WorkerStatus, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let app = state.app.clone();
+        let mut slot = state
+            .worker
+            .lock()
+            .map_err(|_| "IDLR's download worker lock was poisoned.".to_string())?;
+        slot.worker = None;
+        match Worker::start(&app) {
+            Ok(worker) => {
+                slot.worker = Some(worker);
+                slot.problem = None;
+                slot.restarts += 1;
+                log::info!("IDLR's media worker was restarted.");
+            }
+            Err(error) => {
+                slot.problem = Some(error);
+            }
         }
-        Err(error) => {
-            slot.problem = Some(error);
+        // The cached info described the old helper; drop it so the next
+        // /api/info is honest about the new one warming up.
+        if let Ok(mut cache) = state.info_cache.lock() {
+            *cache = None;
         }
-    }
-    Ok(slot.status())
+        Ok(slot.status())
+    })
+    .await
+    .map_err(|error| format!("IDLR's request handler stopped: {error}"))?
 }
 
 pub fn run() {
@@ -1774,8 +1942,9 @@ pub fn run() {
             }
             app.manage(AppState {
                 data_dir,
-                worker: Mutex::new(worker),
-                browser_url: Mutex::new(Some(browser_url.clone())),
+                worker: Arc::new(Mutex::new(worker)),
+                browser_url: Arc::new(Mutex::new(Some(browser_url.clone()))),
+                info_cache: Arc::new(Mutex::new(None)),
                 app: handle.clone(),
             });
             let app_handle = handle.clone();
@@ -1798,7 +1967,7 @@ pub fn run() {
                 .name("idlr-worker-warmup".into())
                 .spawn(move || {
                     let state = warm_handle.state::<AppState>();
-                    match api_request_for_state(&state, "GET", "/api/info", Value::Null) {
+                    match api_request_for_state(&state, "GET", "/api/info?fresh=1", Value::Null) {
                         Ok(response) if response.status == 200 => {
                             log::info!("IDLR's media worker is warm.")
                         }
@@ -1832,9 +2001,11 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        RevealTarget, TEMP_FILE_SEQUENCE, browser_request_allowed, normalized_reveal_path,
-        read_http_request, read_json, resolve_reveal_target, reveal_path_is_within, write_json,
+        RevealTarget, TEMP_FILE_SEQUENCE, WorkerWait, browser_request_allowed,
+        normalized_reveal_path, read_http_request, read_json, resolve_reveal_target,
+        reveal_path_is_within, wait_for_line, worker_timeout, write_json,
     };
+    use std::{sync::mpsc, time::Duration};
     use serde_json::json;
     use std::{
         fs,
@@ -1968,6 +2139,51 @@ mod tests {
 
         let invalid_host = vec![("Host".into(), "example.com".into())];
         assert!(!browser_request_allowed(&invalid_host, 43210));
+    }
+
+    #[test]
+    fn worker_wait_times_out_instead_of_blocking_forever() {
+        // Regression: a silent helper (still self-extracting) used to block
+        // the main thread in read_line with no timeout -> "(Not Responding)".
+        let (_tx, rx) = mpsc::channel::<String>();
+        let started = std::time::Instant::now();
+        assert!(matches!(
+            wait_for_line(&rx, Duration::from_millis(60)),
+            Err(WorkerWait::Timeout)
+        ));
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn worker_wait_returns_the_line_and_reports_disconnect() {
+        let (tx, rx) = mpsc::channel::<String>();
+        tx.send("{\"id\":\"1\"}\n".into()).expect("send line");
+        assert_eq!(
+            wait_for_line(&rx, Duration::from_secs(1)).ok().as_deref(),
+            Some("{\"id\":\"1\"}\n")
+        );
+        drop(tx);
+        assert!(matches!(
+            wait_for_line(&rx, Duration::from_secs(1)),
+            Err(WorkerWait::Disconnected)
+        ));
+    }
+
+    #[test]
+    fn every_worker_route_has_a_finite_timeout() {
+        for route in [
+            "/api/info",
+            "/api/preview",
+            "/api/thumbnail",
+            "/api/download",
+            "/api/update-ytdlp",
+            "/api/progress-state/abc",
+            "/api/anything-else",
+        ] {
+            let timeout = worker_timeout(route);
+            assert!(timeout > Duration::ZERO && timeout <= Duration::from_secs(600));
+        }
+        assert!(worker_timeout("/api/progress-state/abc") < worker_timeout("/api/preview"));
     }
 
     #[test]
