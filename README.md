@@ -7,7 +7,7 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![yt‑dlp](https://img.shields.io/badge/yt--dlp-latest-orange)
 
-> **Current version: v2.2.0** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
+> **Current version: v2.3.0** — a native desktop app with a bundled media engine, plus an optional browser view you open on purpose.
 
 ### 📥 [Download for Windows](https://github.com/Makerxm800/IDLR-App/releases/latest/download/IDLR-App-Setup.exe) · [Windows portable (zip, no install)](https://github.com/Makerxm800/IDLR-App/releases/latest/download/IDLR-App-Portable.zip) · [All platforms (Linux · macOS)](https://github.com/Makerxm800/IDLR-App/releases/latest)
 
@@ -15,7 +15,7 @@
 
 ---
 
-<p align="center"><img src="docs/screenshots/hero.png" alt="IDLR App v2.2.0 — paste a link, get the file" width="640"></p>
+<p align="center"><img src="docs/screenshots/hero.png" alt="IDLR App v2.3.0 — paste a link, get the file" width="640"></p>
 
 **Two views, one app.** The installed app is a native window with a sidebar: Download and History on top, Notifications, Info & help, Settings and your account below. If you prefer a browser, open **Settings → System → Browser URL → Open** — same accounts, same history, same downloads, responsive layout. It never opens by itself.
 
@@ -29,7 +29,7 @@
 
 ![IDLR History tab](docs/screenshots/history.png)
 
-**Settings** — 11 themes and switches that take effect the moment you flip them.
+**Settings** — Dark/Light/Device appearance plus optional styles, and switches that take effect the moment you flip them.
 
 ![IDLR Settings with themes and toggles](docs/screenshots/settings.png)
 
@@ -43,7 +43,7 @@
 - 🖼️ **Preview before you download** — title, cover, duration; save cover art alone with one click
 - 📂 **Show in folder** — every finished download opens right at the file
 - 📋 **History that manages itself** — search, star ★, rename, re-download, trash & restore
-- 🎨 **11 themes + Liquid Glass**, with a Calm Motion switch for accessibility
+- 🎨 **Dark / Light / Device + 9 optional styles (Aurum included) + Liquid Glass**, with a Calm Motion switch for accessibility
 - 🌍 **22 languages** — English, Español (México), Español (España), Français, Deutsch, Português, Italiano, Nederlands, Polski, Українська, Русский, Türkçe, العربية (RTL), हिन्दी, বাংলা, اردو (RTL), Bahasa Indonesia, Tiếng Việt, ไทย, 日本語, 한국어 and 中文; switching is instant and remembered per account
 - 🔤 **IDLR Sans + IDLR Mono** — IDLR's own cut of Space Grotesk + Space Mono (Florian Karsten / Colophon Foundry, SIL OFL), bundled with the app (no webfont service is contacted)
 - 📊 **Real download stats** — downloaded/total size, speed, time left and elapsed from the engine's own numbers, with a smooth progress slider
@@ -75,7 +75,7 @@
 
 | Setting | What it does |
 |---------|--------------|
-| Theme | idk, Light, Ocean, Sunset, Forest, Rosegold, Premium, Neon, Matrix, Nord, Dracula — applied before first paint |
+| Appearance | Dark, Light, Device (follows your system), then optional Ocean, Sunset, Forest, Rosegold, Aurum, Neon, Matrix, Nord, Dracula — applied before first paint |
 | Auto-detect URL | Paste sets Mode/Format for the platform; OFF = badge only |
 | Download Thumbnail | Embeds cover art; OFF = faster, fewer FFmpeg errors |
 | Full Playlist | One link downloads the whole playlist |
@@ -140,6 +140,13 @@ python app.py --browser       # or just the browser UI + Flask API
 ---
 
 ## 📜 Changelog
+
+### v2.3.0 — no frozen launch, Appearance remade
+
+- **No more "(Not Responding)" launch** — startup info no longer blocks the window while the packaged helper self-extracts: worker requests run off the main thread with hard timeouts and an honest 503/retry, version/basics are served natively and cached once the helper is warm, and the page asks once after first paint instead of stacking identical `/api/info` calls.
+- **Appearance** — Dark, Light and Device first (Device follows the OS live), then Ocean, Sunset, Forest, Rosegold, Aurum (renamed from Premium; saved picks migrate), Neon, Matrix, Nord and Dracula as optional styles in one unseparated list. Every theme repaints cards, inset surfaces and both border weights; Light has real contrast (the white-to-pink hero gradient that washed it out now follows the theme).
+- **Close buttons remade** — one clean visible × set (dialogs, popups, clear-search, notifications, toasts) with 36px-class hit areas, red hover, fade/scale motion only — no rotate/spin/morph/bounce. The settings gear is circular and no longer turns.
+- **Shine only where it belongs** — the settings/theme hover sweep is removed; the remade Download Now button carries the app's only shine (Calm Motion off-switch included; progress shimmer unchanged). Heavy backdrop blur (24–32px) is trimmed to 10–14px and settings rows no longer blur.
 
 ### v2.2.0 — 22 languages, IDLR Sans, real stats
 

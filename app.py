@@ -9,7 +9,7 @@ import io
 import importlib.util
 from pathlib import Path
 
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.3.0"
 # The portable Windows build keeps its data beside the exe: the shell passes
 # that folder in IDLR_DATA_DIR (and IDLR_PORTABLE=1) when it starts the
 # worker. Only an absolute path is honoured, so a stray relative value can

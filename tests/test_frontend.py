@@ -432,44 +432,21 @@ class PaintAndGeometryTests(unittest.TestCase):
             self.assertIn(declaration, listed,
                           f"without `{declaration}` the list is not the scroller")
 
-    def test_the_hover_sheen_stays_in_its_own_box_without_eating_the_tooltip(self):
-        """The last release clipped the row to contain the sweep — and clipped the
-        tooltip with it.
-
-        `.toggle-switch::after` paints *above* the switch (it needs ~34px of room)
-        inside a row that offers ~21px, so `overflow: hidden` on `.setting-row` cut
-        `Full Playlist: Enabled` in half. The sweep is now a gradient painted inside
-        the pseudo-element's own box, so it cannot reach a neighbour and nothing has
-        to clip. Both halves are asserted: contain the paint, do not clip the card.
-        """
-        tooltip = self.block_after(".toggle-switch::after {", "the toggle tooltip")
-        self.assertIn("bottom: calc(100% + 8px)", tooltip,
-                      "the tooltip is assumed to paint above the switch; if that moves, "
-                      "the clipping question below changes too and so should this test")
-        row = self.block_after(".setting-row,\n        .theme-option {", "the settings row box")
-        self.assertNotIn("overflow: hidden", row,
-                         "clipping the row to contain the sheen also clips the toggle "
-                         "tooltip — contain the paint instead")
-        rest = self.block_after(".setting-row::after,\n        .theme-option::after {",
-                                "the sheen at rest")
-        hover = self.block_after(".setting-row:hover::after,", "the sheen on hover")
-        self.assertIn("opacity: 0", rest,
-                      "a sheen painted while nothing is hovered is the light effect users "
-                      "report as a bug")
-        for escape_route in ("left:", "translate3d", "width: 45%"):
-            self.assertNotIn(escape_route, rest,
-                             f"`{escape_route}` makes the band a box that can leave the card")
-        self.assertIn("background-size: 250% 100%", rest,
-                      "painting inside the box needs an oversized background to slide")
-        self.assertIn("border-radius: inherit", rest,
-                      "nothing clips the paint now, so it has to follow the card's rounding")
+    def test_shine_lives_only_on_download_now(self):
+        """The settings/theme hover sweep is gone; Download Now is the one
+        shine in the app (progress shimmer is a loading indicator)."""
+        self.assertNotIn(".setting-row::after", self.css)
+        self.assertNotIn(".theme-option::after", self.css)
+        self.assertNotIn(".setting-row:hover::after", self.css)
+        shine = self.block_after(".dl-btn::after {", "the Download Now shine")
+        self.assertIn("linear-gradient(100deg", shine)
+        self.assertIn("opacity: 0", shine, "shine only answers hover/focus")
+        hover = self.block_after(".dl-btn:hover::after", "the shine on hover")
         self.assertIn("opacity: 1", hover)
-        self.assertIn("background-position", hover)
-        self.assertIn("body.reduce-motion .setting-row::after", self.css,
-                      "Calm Motion has to switch the sweep off, not merely shorten it")
-        self.assertNotIn("body.no-anim .setting-row::after", self.css,
-                         "no-anim is the Hero Animations switch; settings feedback must not "
-                         "answer to it")
+        self.assertIn("body.reduce-motion .dl-btn::after { display: none; }", self.css,
+                      "Calm Motion switches the shine off")
+        self.assertIn(".prog-fill.active::after", self.css,
+                      "progress shimmer is separate and stays")
 
     def test_nothing_animates_forever_behind_the_pages(self):
         self.assertNotIn("glowMove", self.html,
@@ -665,8 +642,8 @@ class RailAndLaunchTests(PaintAndGeometryTests):
 
     def test_rail_icons_animate_on_hover_but_never_forever(self):
         for marker, needle in (
-            ("body.desktop-shell #notif-trigger:hover > .ico {", "railBellRing"),
-            ("body.desktop-shell #settings-trigger:hover > .ico {", "rotate(48deg)"),
+            ("body.desktop-shell #notif-trigger:hover > .ico {", "scale(1.08)"),
+            ("body.desktop-shell #settings-trigger:hover > .ico {", "scale(1.08)"),
             ("body.desktop-shell #info-trigger:hover > .ico {", "scale(1.14)"),
         ):
             self.assertIn(needle, self.block_after(marker, marker))
@@ -674,7 +651,8 @@ class RailAndLaunchTests(PaintAndGeometryTests):
                                 "the bell hover")
         self.assertNotIn("infinite", bell,
                          "a bell that rings forever is an alarm, not an answer")
-        self.assertIn("@keyframes railBellRing", self.css)
+        self.assertNotIn("rotate(48deg)", self.css,
+                         "the gear answers hover with scale, never a turn")
         self.assertIn("body.reduce-motion *", self.css,
                       "Calm Motion must keep collapsing these animations")
 
@@ -704,7 +682,8 @@ class RailAndLaunchTests(PaintAndGeometryTests):
         self.assertIn("idlr-worker-warmup", rust,
                       "the onefile helper's unpack should overlap the first paint, "
                       "not the user's first click")
-        self.assertIn('api_request_for_state(&state, "GET", "/api/info", Value::Null)', rust)
+        self.assertIn('api_request_for_state(&state, "GET", "/api/info?fresh=1", Value::Null)', rust,
+                      "warmup must bypass the native-info shortcut and fill the cache")
         self.assertNotIn("warmup.unwrap()", rust,
                          "a warmup must never be able to take the app down with it")
 
@@ -718,6 +697,77 @@ class RailAndLaunchTests(PaintAndGeometryTests):
     def test_whats_new_waits_until_the_app_is_open(self):
         html = INDEX.read_text(encoding="utf-8")
         self.assertIn("main-app')?.classList.contains('on')", html)
+
+    def test_worker_commands_never_block_the_main_thread(self):
+        """Regression for the "(Not Responding)" launch: synchronous Tauri
+        commands run on the main thread, so api_request waiting on the
+        worker mutex froze the window while the helper self-extracted."""
+        rust = (INDEX.parent / "src-tauri" / "src" / "lib.rs").read_text(encoding="utf-8")
+        for command in ("api_request", "worker_status", "retry_worker", "select_folder"):
+            self.assertIn(f"async fn {command}(", rust,
+                          f"{command} must be async, not a main-thread command")
+            self.assertNotIn(f"\nfn {command}(", rust)
+        self.assertIn("spawn_blocking", rust)
+        self.assertIn("recv_timeout", rust, "worker waits need a hard timeout")
+        self.assertNotIn("self.output\n            .read_line", rust,
+                         "unbounded read_line on the response stream is the freeze")
+        self.assertIn("try_lock", rust,
+                      "worker_status must not queue behind a busy helper")
+        self.assertIn("fn native_info", rust,
+                      "version/basics at load must not need the worker")
+        self.assertIn("info_cache", rust)
+        self.assertIn("worker_timeout(route)", rust)
+
+    def test_appearance_order_device_and_aurum_migration(self):
+        grid = re.search(r'id="theme-grid".*?</div>\s*<div class="settings-section-label">Downloads',
+                         self.html, re.S)
+        self.assertIsNotNone(grid, "appearance grid missing")
+        values = re.findall(r'class="theme-option" data-theme="([a-z]+)"', grid.group(0))
+        self.assertEqual(values[:3], ["idk", "light", "device"],
+                         "Dark / Light / Device come first")
+        self.assertEqual(values[3:], ["ocean", "sunset", "forest", "rosegold",
+                                      "aurum", "neon", "matrix", "nord", "dracula"],
+                         "optional styles follow in the same unseparated list")
+        self.assertNotIn("premium", values, "Premium was renamed Aurum")
+        self.assertIn(">Dark<", grid.group(0))
+        self.assertIn(">Device<", grid.group(0))
+        self.assertIn(">Aurum<", grid.group(0))
+        self.assertIn("Optional", grid.group(0))
+        self.assertIn("migrateThemeName", self.html)
+        self.assertIn("name === 'premium' ? 'aurum'", self.html,
+                      "saved Premium picks must migrate, not reset")
+        self.assertIn("prefers-color-scheme: light", self.html,
+                      "Device follows the OS")
+        self.assertIn("data-appearance", self.html)
+
+    def test_every_theme_repaints_surfaces_and_borders(self):
+        for theme in ("light", "ocean", "sunset", "forest", "rosegold",
+                      "aurum", "neon", "matrix", "nord", "dracula"):
+            block = self.block_after(f'body[data-theme="{theme}"]', f"the {theme} theme")
+            for var in ("--card:", "--card2:", "--s3:", "--s4:",
+                        "--bdr:", "--bdr2:", "--fg:", "--fg3:", "--hero-a:"):
+                self.assertIn(var, block, f"{theme} must set {var}, not just bg/accent")
+        self.assertIn("linear-gradient(135deg, var(--hero-a)", self.css,
+                      "hero gradient follows the theme (white-on-light was washed out)")
+        self.assertNotIn("blur(32px)", self.css)
+        self.assertNotIn("blur(24px)", self.css)
+
+    def test_close_buttons_are_one_clean_set(self):
+        close = self.block_after(".modal-close {", "the close button")
+        self.assertIn("width: 36px", close)
+        self.assertIn("height: 36px", close)
+        hover = self.block_after(".modal-close:hover {", "the close hover")
+        self.assertIn("#d90429", hover, "red hover like a window close")
+        for selector in (".modal-close", ".notif-close", ".notif-del",
+                         ".clear-search", ".toast-close"):
+            self.assertIn(selector, self.css, f"{selector} is part of the × set")
+        self.assertIn("toast-close", self.html, "toasts can be closed")
+        # No rotate/spin on any close affordance.
+        for m in re.finditer(r"\.(?:modal-close|notif-close|notif-del|clear-search|toast-close)[^{]*\{([^}]*)\}",
+                             self.css):
+            self.assertNotIn("rotate", m.group(1),
+                             "× motion is fade/scale only")
+
 
 
 class LanguageTests(unittest.TestCase):
